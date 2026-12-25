@@ -1,0 +1,9 @@
+Options -Indexes
+DirectoryIndex index.html
+<IfModule mod_headers.c>
+Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+Header always set Referrer-Policy "no-referrer"
+<FilesMatch "\.html$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>

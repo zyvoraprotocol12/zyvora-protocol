@@ -1,0 +1,38 @@
+/* Theme toggle can be used in either palette. */
+html[data-theme="dark"] {color-scheme:dark}
+html[data-theme="light"] {color-scheme:light}
+#theme-toggle {
+  width:37px;
+  height:37px;
+  min-height:37px;
+  padding:0;
+  flex:0 0 37px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:9px;
+}
+#theme-toggle .theme-glyph {font-size:22px;line-height:1;font-weight:550}
+#theme-toggle[aria-pressed="true"] {border-color:#C4B5FD;color:#C4B5FD}
+@media(max-width:500px) {
+  .top-actions {gap:6px}
+  #theme-toggle {width:34px;height:34px;min-height:34px;flex-basis:34px}
+  #mobile-menu {width:34px;padding:0;flex:0 0 34px}
+  .top-actions #wallet {
+    display:block;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    max-width:104px;
+    padding:7px 8px;
+    font-size:11px;
+  }
+  .top .wordmark {gap:6px;font-size:12.5px}
+  .top .word-sub {font-size:7px}
+  .top .mark {width:29px;height:29px}
+}
+@media(max-width:350px) {
+  .top-actions {gap:4px}
+  .top-actions #wallet {max-width:80px;padding:5px;font-size:10px}
+  #theme-toggle,#mobile-menu {width:32px;flex-basis:32px}
+}

@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
+import { newIdentity, prove } from '../public/identity-v1.js';
+import { randomSecret, sealRelay, openRelay } from '../public/relay-v4.js';
+import { analyse, cleanMint, EXAMPLE } from '../public/xray/report.js';
+import { walletReport, scanPrompt, redact } from '../public/toolkit-v1.js';
+import { privacyScore } from '../public/score-card-v1.js';
+
+const now = 1800000000;
+const token = extra => ({ mint: EXAMPLE, extensions: [], mintAuthority: null, freezeAuthority: null, holders: { count: 5000, top10: 20 }, market: { pools: true, liquidity: 90000, firstPool: now - 60 * 86400, curve: null }, ...extra });
+
+test('vault note opens only with the right passphrase', async () => {
+  const sealed = await encrypt('private note', 'correct horse battery', 'note');
+  assert.ok(!sealed.includes('private note'));
+  assert.equal(await decrypt(sealed, 'correct horse battery', 'note'), 'private note');
+  await assert.rejects(decrypt(sealed, 'a different passphrase', 'note'));
+});
+
+test('room message opens only with the room key', async () => {
+  const room = randomSecret(), key = randomSecret();
+  const sealed = await sealRelay('hello', room, key);
+  assert.equal(await openRelay(sealed, room, key), 'hello');
+  await assert.rejects(openRelay(sealed, room, randomSecret()));
+});
+
+test('identity proof is tied to its challenge', async () => {
+  const proof = await prove(newIdentity(), 'challenge-1');
+  assert.equal(await verifyProof(proof, 'challenge-1'), true);
+  await assert.rejects(async () => { if (!await verifyProof(proof, 'challenge-2')) throw Error('invalid'); });
+});
+
+test('Token X-Ray flags mint and freeze powers', () => {
+  assert.equal(analyse(token(), now).level, 'No major flags found');
+  assert.equal(analyse(token({ mintAuthority: 'x' }), now).level, 'Red flags found');
+  assert.equal(analyse(token({ freezeAuthority: 'x' }), now).level, 'Red flags found');
+  assert.equal(analyse(token({ holders: null }), now).level, 'Incomplete check');
+  assert.equal(cleanMint('https://solscan.io/token/' + EXAMPLE), EXAMPLE);
+  assert.throws(() => cleanMint('not an address'));
+});
+
+test('privacy score falls as a wallet reveals more', () => {
+  const score = d => privacyScore(walletReport(d, now), d);
+  const quiet = { signatures: [], tokens: [], lamports: 0 };
+  const busy = { signatures: Array.from({ length: 50 }, (_, i) => ({ blockTime: now - i * 60 })), tokens: Array.from({ length: 30 }, (_, i) => ({ mint: 'm' + i, amount: '5', decimals: 0 })), lamports: 2e10 };
+  assert.equal(score(quiet).score, 100);
+  assert.equal(score(busy).score, 0);
+  assert.equal(score({ ...quiet, tokens: null }).partial, true);
+});
+
+test('prompt scanner finds a seed phrase request and hides credentials', () => {
+  assert.equal(scanPrompt('Please enter your seed phrase to continue').level, 'High');
+  assert.ok(!redact('password=hunter2222').includes('hunter2222'));
+});

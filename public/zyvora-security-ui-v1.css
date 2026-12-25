@@ -1,0 +1,55 @@
+/* ZYVORA security workspace: touch-friendly controls and protocol notes */
+#dashboard{scroll-margin-top:9px}
+#dashboard .dash-head{align-items:flex-start}
+#dashboard .dash-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex-shrink:0}
+#dashboard .dash-actions .outline{display:inline-flex;min-height:42px;padding:9px 12px}
+#dashboard .dash-actions .dash-back{display:none}
+#dashboard:has(#dashboard-home[hidden]) .dash-actions .dash-back{display:inline-flex}
+#dashboard .summary{border-radius:15px;min-width:0}
+#dashboard .tool-grid{gap:14px}
+#dashboard .tool{padding:18px;border-radius:16px;min-height:206px;gap:0;box-shadow:0 4px 16px #3020550b}
+#dashboard .tool:hover{border-color:var(--accent2);box-shadow:0 9px 26px #6547bc18}
+#dashboard .tool-icon{width:44px;height:44px;border-radius:13px;font-size:23px}
+#dashboard .tool h4{font-size:15px;line-height:1.35;margin:12px 0 6px;letter-spacing:-.015em}
+#dashboard .tool p{font-size:13px;line-height:1.5;margin:0 0 15px}
+#dashboard .tool-end{color:var(--text);background:color-mix(in srgb,var(--panel2),#c4b5fd 14%);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;font-weight:750;min-height:41px;gap:6px}
+#dashboard .tool-end span{font-size:16px;color:var(--accent)}
+#dashboard .tool:hover .tool-end,#dashboard .tool:focus-visible .tool-end{background:#c4b5fd;color:#160c35;border-color:#b6a3f5}
+#dashboard .tool:hover .tool-end span,#dashboard .tool:focus-visible .tool-end span{color:#513694}
+#dashboard .sidebar .side-link{min-height:38px;border:1px solid transparent;border-radius:10px;padding:9px 10px;font-weight:600}
+#dashboard .sidebar .side-link:hover,#dashboard .sidebar .side-link.active{border-color:var(--line)}
+#dashboard .sidebar .side-link.active{box-shadow:inset 3px 0 var(--accent)}
+#dashboard .form-panel{border-radius:17px}
+#dashboard .form-panel .module-label{gap:12px;margin-bottom:18px}
+#dashboard .form-panel .module-label h3{font-size:20px;line-height:1.25}
+#dashboard .form-panel button,#dashboard .result button{min-height:44px;padding:10px 16px;border-radius:11px;white-space:normal;font-weight:700;line-height:1.35}
+#dashboard .form-panel button.primary,#dashboard .result button.primary{background:#c4b5fd;border-color:#b6a3f5;color:#160c35}
+#dashboard .form-panel .btn-row,#dashboard .result .btn-row{gap:10px;margin-top:13px}
+#dashboard .form-panel button:disabled,#dashboard .result button:disabled{opacity:.6;cursor:not-allowed;transform:none}
+#dashboard .form-panel :is(input,textarea,select):focus-visible{outline:2px solid #9f86f0;outline-offset:2px}
+#dashboard .form-panel .notice{border-radius:12px;line-height:1.6}
+.protocol-notes{gap:24px;padding:30px;align-items:start;background:var(--panel2)}
+.protocol-intro h2{font-size:clamp(28px,3.3vw,48px);line-height:1.13;letter-spacing:-.045em;margin:0 0 13px}
+.protocol-intro h2 em{font-style:normal;color:var(--accent)}
+.protocol-intro>p{font-size:14px;max-width:360px;margin:0 0 19px}
+.protocol-actions{display:flex;flex-wrap:wrap;gap:9px}
+.protocol-actions>a{min-height:43px;padding:10px 14px;font-size:13px}
+.protocol-grid{display:grid;gap:12px;min-width:0}
+.protocol-card{display:flex;align-items:flex-start;gap:13px;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px}
+.protocol-card .note-icon{flex:0 0 37px;width:37px;height:37px;display:grid;place-items:center;border-radius:11px;background:color-mix(in srgb,var(--panel2),#c4b5fd 22%);border:1px solid var(--line);color:var(--accent);font-size:21px;font-weight:750}
+.protocol-card>div{min-width:0}
+.protocol-card h3{font-size:15px;margin:0 0 6px;line-height:1.3;letter-spacing:-.01em}
+.protocol-card p{font-size:13px;line-height:1.6;margin:0}
+.protocol-card a{font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.protocol-safety{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel),#c4b5fd 12%);border-left:3px solid #9f86f0;border-radius:12px;padding:13px 14px}
+.protocol-safety>span{font-weight:850;color:var(--accent);font-size:19px;line-height:1.2}
+.protocol-safety p{font-size:12px;line-height:1.55;margin:0}
+.protocol-safety p strong{color:var(--text)}
+@media(max-width:1050px){#dashboard .tool{min-height:190px}}
+@media(max-width:760px){#dashboard .dash-content{padding:16px}#dashboard .dash-head{gap:12px;margin-bottom:18px}#dashboard .dash-actions{width:100%;flex-shrink:1}#dashboard .dash-actions .outline{font-size:12px;min-height:42px}#dashboard .sidebar{padding:10px}#dashboard #side-links{gap:6px;padding:1px 0 5px;scrollbar-width:thin}#dashboard .sidebar .side-link{border-color:var(--line);border-radius:999px;background:var(--panel);padding:8px 12px;min-height:40px}#dashboard .sidebar .side-link.active{background:color-mix(in srgb,var(--panel),#c4b5fd 25%);box-shadow:none;border-color:var(--accent2)}#dashboard .summary-grid{gap:7px}#dashboard .tool-grid{gap:10px}#dashboard .tool{padding:14px;min-height:186px}#dashboard .tool h4{font-size:14px}#dashboard .tool p{font-size:12px}#dashboard .tool-icon{width:38px;height:38px;font-size:20px}#dashboard .tool-end{min-height:40px;padding:9px 10px}#dashboard .form-panel button,#dashboard .result button{flex:1 1 145px;min-height:46px}#dashboard .form-panel .btn-row button,#dashboard .result .btn-row button{min-width:0}#dashboard .form-panel .module-label h3{font-size:18px}.protocol-notes{padding:19px;gap:18px}.protocol-intro>p{font-size:13px}.protocol-card{padding:13px;gap:10px}.protocol-card .note-icon{flex-basis:32px;width:32px;height:32px}.protocol-actions a{flex:1 1 125px}.protocol-intro h2{font-size:29px}}
+@media(max-width:520px){#dashboard .tool-grid{grid-template-columns:1fr}#dashboard .tool{display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:11px;row-gap:5px;min-height:0;padding:14px}#dashboard .tool-top{grid-column:1;grid-row:1/3;align-items:start}#dashboard .tool h4{grid-column:2;margin:0;align-self:center;font-size:15px}#dashboard .tool p{grid-column:2;margin:0 0 3px;font-size:13px}#dashboard .tool-end{grid-column:1/-1;margin-top:7px;font-size:13px;min-height:43px}#dashboard .form-panel{padding:14px}#dashboard .form-panel .btn-row button,#dashboard .result .btn-row button{flex:1 1 100%}#dashboard .form-panel>.primary,#dashboard .form-panel>.outline{width:100%;margin-bottom:8px}#dashboard .summary small{font-size:8px;letter-spacing:.06em}#dashboard .summary strong{font-size:17px}#dashboard .summary>span{font-size:10px;line-height:1.35;display:block}#dashboard .summary{padding:10px 8px}.protocol-card p{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#dashboard .tool{transition:none;transform:none}}
+/* Spacing between stacked and adjacent module buttons */
+#dashboard .form-panel #offline-fields,#dashboard .form-panel #public-fields{margin-bottom:12px}
+#dashboard .form-panel>.btn-row+.field{margin-top:16px}
+@media(min-width:521px){#dashboard .form-panel>button+button{margin-left:10px}}

@@ -1,0 +1,64 @@
+# ZYVORA Protocol
+
+Privacy and security tools for Solana. Check a token before you buy it, see what a wallet reveals, and keep notes and messages encrypted in your browser.
+
+**Website:** [zyvoraprotocol.com](https://zyvoraprotocol.com/) · **X:** [@zyvoraprotocol](https://x.com/zyvoraprotocol)
+
+> ZYVORA has not had an independent security audit. The tools never ask for a seed phrase, a private key or a transaction signature.
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| [Token X-Ray](https://zyvoraprotocol.com/xray/) | Shows warning signs for a token: minting, freezing, top holders, liquidity and age |
+| [Wallet Privacy Scanner](https://zyvoraprotocol.com/#wallet-scan) | Gives a wallet a privacy score out of 100 and a card to share |
+| [Transaction Verifier](https://zyvoraprotocol.com/#transaction-verifier) | Checks if a payment went through and what moved |
+| [Encrypted Vault](https://zyvoraprotocol.com/#vault) | Keeps encrypted notes on your device |
+| [Encrypted Messaging](https://zyvoraprotocol.com/#messaging) | Opens a temporary chat room with an invite link |
+| [Payment Requests](https://zyvoraprotocol.com/#payments) | Creates a Solana Pay link and QR code, then checks if it was paid |
+| [Zero-Knowledge Identity](https://zyvoraprotocol.com/#zk-identity) | Proves you hold a key without showing it (research code) |
+| [Smart Contract Scanner](https://zyvoraprotocol.com/#contract-scanner) | Checks tokens, program upgrade rights and Rust source |
+| [Prompt Risk Scanner](https://zyvoraprotocol.com/#ai-scanner) | Finds scams, manipulation and leaked keys in text |
+| [AI Agent Security](https://zyvoraprotocol.com/#agent-security) | Scores an AI agent's permissions and writes a starter policy |
+| [Post-Quantum Security](https://zyvoraprotocol.com/#post-quantum) | Compares file hashes and tests quantum-safe algorithms |
+| [Developer API](https://zyvoraprotocol.com/#developer-api) | Reads Solana data with one JSON request |
+
+## What happens to your data
+
+| Data | Where it goes |
+| --- | --- |
+| Vault notes and passphrases | Stay in your browser. Notes are saved there encrypted with AES-256-GCM |
+| Text and code you scan | Stays in your browser |
+| Chat messages | Encrypted in your browser. The server holds the encrypted copy and stops returning it after an hour |
+| Addresses you look up | Sent through our server to a public Solana RPC and, for Token X-Ray, GeckoTerminal |
+| Your IP address | Seen by our hosting. The lookup providers see our server's address, not yours |
+
+You can check these in the code: [`crypto.js`](public/crypto.js), [`relay-v4.php`](public/relay-v4.php), [`api-v6.php`](public/api-v6.php) and [`xray/api.php`](public/xray/api.php). Read [SECURITY.md](SECURITY.md) for the known limits.
+
+## Run it on your computer
+
+You need PHP 8.1 or newer with the curl extension. There is no build step.
+
+```bash
+php -S localhost:8000 -t public
+```
+
+Then open `http://localhost:8000`. Encrypted Messaging only accepts requests from the live site, so it does not work locally. The logo files are not in this repository.
+
+## Tests
+
+You need Node.js 22 or newer.
+
+```bash
+npm test
+```
+
+## $ZYV
+
+Solana address: `B5oqVJCjReGwmL3cwuptQYX7ZKrjMDSugS5cEQ2Cbond`
+
+Always compare the full address, because anyone can create a token with the same name. Nothing here is financial advice.
+
+## License
+
+[Apache License 2.0](LICENSE). The QR code generator in [`qr-v1.js`](public/qr-v1.js) is by Kazuhiko Arase, under the MIT License. The ZYVORA name and logo are not covered by the license.
