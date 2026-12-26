@@ -15,6 +15,8 @@ function reply(int $status, array $body): void {
     exit;
 }
 $method=$_SERVER['REQUEST_METHOD']??'';
+// Only the score action may be read by other websites. It returns public data and uses no cookies.
+if ($method==='OPTIONS') { header('Access-Control-Allow-Origin: *');header('Access-Control-Allow-Methods: POST');header('Access-Control-Allow-Headers: Content-Type');header('Access-Control-Max-Age: 86400');http_response_code(204);exit; }
 if ($method==='GET') {
     if (($_GET['action']??'health')!=='health'||isset($_GET['value'])) { header('Allow: POST'); reply(405,['error'=>'Use POST JSON for public RPC queries. GET supports health only.']); }
     $input=['action'=>'health'];
@@ -26,12 +28,13 @@ if ($method==='GET') {
     if (!is_array($input)) reply(400,['error'=>'Invalid JSON.']);
 } else { header('Allow: GET, POST'); reply(405,['error'=>'GET health or POST JSON only.']); }
 $action=$input['action']??'health';
+if ($action==='score') { header('Access-Control-Allow-Origin: *');header('Access-Control-Expose-Headers: Retry-After'); }
 $network=$input['network']??'mainnet';
 $value=$input['value']??'';
 if (!is_string($action)||!is_string($network)||!is_string($value)) reply(400,['error'=>'Invalid request parameters.']);
 if ($network!=='mainnet') reply(400,['error'=>'Unsupported Solana network.']);
-if ($action==='health') reply(200,['service'=>'ZYVORA Protocol API','version'=>'6.0.0','status'=>'ok','mode'=>'read-only','actions'=>['wallet','transaction','mint','program'],'networks'=>['mainnet'],'rpc'=>'Public Solana RPC; upstream availability is not guaranteed.']);
-if (!in_array($action,['wallet','transaction','program','mint'],true)) reply(404,['error'=>'Unknown API action.']);
+if ($action==='health') reply(200,['service'=>'ZYVORA Protocol API','version'=>'6.1.0','status'=>'ok','mode'=>'read-only','actions'=>['score','wallet','transaction','mint','program'],'networks'=>['mainnet'],'rpc'=>'Public Solana RPC; upstream availability is not guaranteed.']);
+if (!in_array($action,['score','wallet','transaction','program','mint'],true)) reply(404,['error'=>'Unknown API action.']);
 if (($input['consent']??false)!==true) reply(400,['error'=>'Explicit consent to public RPC lookup required.']);
 function base58Valid(string $s, int $len): bool {
     if (strlen($s)>100||!preg_match('/^[1-9A-HJ-NP-Za-km-z]+$/D',$s)) return false;
@@ -46,8 +49,9 @@ function base58Valid(string $s, int $len): bool {
 }
 if (!base58Valid($value,$action==='transaction'?64:32)) reply(400,['error'=>'Invalid base58 address or transaction signature.']);
 // Per-minute global and per-client bounds. No addresses or transaction contents are written.
-function throttle(): void {
-    $path=sys_get_temp_dir().'/zyvora-'.hash('sha256',__DIR__).'.rate';
+// The score action has its own counter, so partner sites cannot use up the limit of the dashboard.
+function throttle(string $bucket='',int $total=90,int $each=12): void {
+    $path=sys_get_temp_dir().'/zyvora-'.hash('sha256',__DIR__).$bucket.'.rate';
     $f=@fopen($path,'c+');
     if (!$f||!flock($f,LOCK_EX)) reply(503,['error'=>'Rate limiter unavailable. Please retry later.']);
     @chmod($path,0600);
@@ -55,11 +59,11 @@ function throttle(): void {
     $minute=(int)floor(time()/60);
     if (!is_array($state)||($state['minute']??null)!==$minute) $state=['minute'=>$minute,'total'=>0,'clients'=>[]];
     $client=hash('sha256',($_SERVER['REMOTE_ADDR']??'unknown').'|'.$minute);
-    if (($state['total']??0)>=90||($state['clients'][$client]??0)>=12) {flock($f,LOCK_UN);fclose($f);header('Retry-After: 60');reply(429,['error'=>'Request limit reached. Retry in one minute.']);}
+    if (($state['total']??0)>=$total||($state['clients'][$client]??0)>=$each) {flock($f,LOCK_UN);fclose($f);header('Retry-After: 60');reply(429,['error'=>'Request limit reached. Retry in one minute.']);}
     $state['total']++;$state['clients'][$client]=($state['clients'][$client]??0)+1;
     rewind($f);ftruncate($f,0);fwrite($f,json_encode($state));fflush($f);flock($f,LOCK_UN);fclose($f);
 }
-throttle();
+$action==='score'?throttle('-score',60,30):throttle();
 function rpc(string $method,array $params) {
     if (!function_exists('curl_init')) throw new RuntimeException('RPC relay unavailable on this server.');
     $ch=curl_init(RPC_URL);$body='';
@@ -100,6 +104,10 @@ function walletData(string $value): array {
     if ($tokens!==null) { usort($tokens,static fn($x,$y)=>($y['amount']!=='0')<=>($x['amount']!=='0')); $tokens=array_slice($tokens,0,200); }
     return ['lamports'=>$a['lamports']??0,'exists'=>$a!==null,'owner'=>$a['owner']??null,'executable'=>$a['executable']??false,'tokens'=>$tokens,'tokenAccounts'=>$total,'tokensComplete'=>$complete,
         'signatures'=>array_map(static fn($s)=>['signature'=>$s['signature']??'','slot'=>$s['slot']??null,'err'=>$s['err']??null,'blockTime'=>$s['blockTime']??null,'confirmationStatus'=>$s['confirmationStatus']??null],$sigs)];
+}
+function scoreOf(string $value): array {
+    require_once __DIR__.'/score-v1.php';
+    return scoreData($value,walletData($value),microtime(true));
 }
 function transactionData(string $value): ?array {
     $tx=null;$status=null;$statusOk=false;$detailsOk=false;
@@ -192,6 +200,6 @@ function programData(string $value): ?array {
     return $d;
 }
 try {
-    $data=match($action){'wallet'=>walletData($value),'transaction'=>transactionData($value),'mint'=>mintData($value),'program'=>programData($value)};
+    $data=match($action){'score'=>scoreOf($value),'wallet'=>walletData($value),'transaction'=>transactionData($value),'mint'=>mintData($value),'program'=>programData($value)};
 } catch (RuntimeException $e) { reply(502,['error'=>$e->getMessage()]); }
 reply(200,['service'=>'ZYVORA','network'=>$network,'action'=>$action,'commitment'=>$action==='transaction'?($data['confirmationStatus']??'unknown'):'confirmed','data'=>$data]);

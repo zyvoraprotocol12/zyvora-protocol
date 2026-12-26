@@ -14,4 +14,5 @@ Never send a seed phrase, private key or passphrase. We will never ask for one.
 - **Messaging** has no forward secrecy. Anyone who gets the invite can read the messages the room still holds.
 - **Browser encryption** depends on the code the site serves. Someone who controls the server could change that code.
 - **Rate limits** store a hashed client code for a short time. Someone with access to the server could work out the IP address behind a code.
+- **The score API** can be read by any website. It returns public data only and does not store the addresses it receives.
 - **Scanners** use fixed rules and public data. A clean result is not proof that something is safe.

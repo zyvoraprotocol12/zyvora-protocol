@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
 import { newIdentity, prove } from '../public/identity-v1.js';
 import { randomSecret, sealRelay, openRelay } from '../public/relay-v4.js';
@@ -60,4 +61,12 @@ test('quantum check tells key addresses from program addresses', () => {
   assert.equal(quantumReport('5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1', 'seed').type, 'program');
   assert.equal(quantumReport('7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', 'seed').type, 'seed');
   assert.throws(() => quantumReport('abc', 'seed'));
+});
+
+test('PHP score API gives the same score as the website', t => {
+  const cases = [[0, 0, 0], [12, 3, 2e9], [50, 14, 3e10]].map(([n, h, lamports]) => ({ lamports, tokensComplete: true, tokens: Array.from({ length: h }, (_, i) => ({ mint: 'm' + i, amount: '5', decimals: 0 })), signatures: Array.from({ length: n }, (_, i) => ({ blockTime: now - i * 5000 })) }));
+  const code = "require 'public/score-v1.php'; echo json_encode(array_map(fn($d) => privacyReport($d, " + now + ".0)['score'], json_decode(stream_get_contents(STDIN), true)));";
+  const run = spawnSync('php', ['-r', code], { input: JSON.stringify(cases), encoding: 'utf8', cwd: new URL('..', import.meta.url) });
+  if (run.error) return t.skip('PHP is not installed');
+  assert.deepEqual(JSON.parse(run.stdout), cases.map(d => privacyScore(walletReport(d, now), d).score));
 });

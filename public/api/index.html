@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Add a ZYVORA wallet privacy score to your terminal, bot or app with one request."><meta name="referrer" content="no-referrer"><title>Developer API: wallet privacy score | ZYVORA</title><meta property="og:type" content="website"><meta property="og:site_name" content="ZYVORA Protocol"><meta property="og:title" content="Developer API: wallet privacy score | ZYVORA"><meta property="og:description" content="Add a ZYVORA wallet privacy score to your terminal, bot or app with one request."><meta property="og:url" content="https://zyvoraprotocol.com/api/"><meta property="og:image" content="https://zyvoraprotocol.com/zyvora-logo.webp"><meta name="twitter:card" content="summary"><link rel="icon" href="/zyvora-logo.webp"><link rel="stylesheet" href="/mainnet-gateway-v1.css"><link rel="stylesheet" href="/zyvora-navigation-v1.css?v=2"><link rel="stylesheet" href="/zyvora-docs-v1.css"><script defer src="/zyvora-docs-v1.js?v=2"></script><style>.docs-page .api-code{overflow:auto;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:14px 0}.docs-page .api-code:focus-visible{outline:2px solid var(--deep);outline-offset:2px}.docs-page p code,.docs-page td code{font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}.docs-page .api-table{overflow-x:auto;margin:16px 0}.docs-page .api-table table{width:100%;border-collapse:collapse}.docs-page .api-table th,.docs-page .api-table td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}</style></head><body class="docs-page"><header class="zyv-site-header"><a href="/" class="brand" aria-label="ZYVORA Protocol home"><img src="/zyvora-logo.webp" alt=""><span class="zyv-brand-text">ZYVORA<small>PROTOCOL</small></span></a><nav class="zyv-site-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/xray/">Token X-Ray</a><a href="/#dashboard">Security Dashboard</a><a href="/how-it-works/">How It Works</a><a href="/roadmap/">Roadmap</a><a href="/faq/">FAQ</a></nav><div class="zyv-header-actions"><button type="button" id="docs-theme" aria-pressed="false">Dark theme</button></div></header><main><section class="doc-hero"><div class="doc-lead"><span class="kicker">DEVELOPER API</span><h1>A privacy score<br><em>for your app.</em></h1><p>Send a Solana wallet address. Get back a score from 0 to 100, a level, and the reasons in plain words. No API key, no wallet connection and no signing.</p><div class="actions"><a class="button primary" href="/#developer-api">Try it live ↗</a><a class="button" href="https://github.com/zyvoraprotocol12/zyvora-protocol">See the code ↗</a></div></div><aside class="doc-hero-panel"><img src="/zyvora-logo.webp" alt="ZYVORA logo"><h2>At a glance</h2><div class="signal"><span>Request</span><strong>One POST with JSON</strong></div><div class="signal"><span>Limit</span><strong>30 a minute per IP</strong></div><div class="signal"><span>Access</span><strong>Read-only</strong></div></aside></section>
+<section aria-labelledby="ask-title"><h2 id="ask-title">Ask for a score</h2><pre class="api-code" tabindex="0" aria-label="cURL example"><code>curl -X POST https://zyvoraprotocol.com/api-v6.php \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"score","value":"WALLET_ADDRESS","consent":true}'</code></pre><p>Or in JavaScript, from your server or from the browser:</p><pre class="api-code" tabindex="0" aria-label="JavaScript example"><code>const res = await fetch('https://zyvoraprotocol.com/api-v6.php', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ action: 'score', value: address, consent: true }),
+  signal: AbortSignal.timeout(45000)
+});
+const { data, error } = await res.json();
+if (error) console.log(error);
+else if (data.scored) console.log(data.score, data.label);
+else console.log(data.message);</code></pre><p><code>consent: true</code> means that you agree to a lookup through a public Solana data provider. If the address belongs to your user, ask them first.</p></section>
+<section aria-labelledby="answer-title"><h2 id="answer-title">What you get back</h2><pre class="api-code" tabindex="0" aria-label="Example answer"><code>{
+  "service": "ZYVORA",
+  "network": "mainnet",
+  "action": "score",
+  "commitment": "confirmed",
+  "data": {
+    "address": "WALLET_ADDRESS",
+    "scored": true,
+    "scoreVersion": 1,
+    "checkedAt": "2026-12-26T09:00:00Z",
+    "note": "A simple guide from public Solana data, not a security audit.",
+    "link": "https://zyvoraprotocol.com/#wallet-scan",
+    "score": 75,
+    "level": "good",
+    "label": "Good privacy",
+    "partial": false,
+    "reasons": [
+      { "code": "visible_history", "points": 15,
+        "title": "Past transactions are easy to follow",
+        "text": "30 recent transactions can be read by anyone." },
+      { "code": "visible_holdings", "points": 10,
+        "title": "Token holdings are visible",
+        "text": "5 token balance(s) are linked to this one address." }
+    ],
+    "advice": [
+      "Keep long-term holdings in a wallet you never connect to websites.",
+      "Use separate wallets for trading, public payments and savings.",
+      "A new wallet funded directly from this one is still linked to it on-chain."
+    ]
+  }
+}</code></pre><div class="api-table"><table><thead><tr><th>Field</th><th>What it means</th></tr></thead><tbody><tr><td><code>scored</code></td><td><code>true</code> if a score was given. If <code>false</code>, read <code>reason</code> and <code>message</code>.</td></tr><tr><td><code>score</code></td><td>0 to 100. Higher is better.</td></tr><tr><td><code>level</code></td><td><code>good</code> above 70, <code>fair</code> from 41 to 70, <code>low</code> up to 40.</td></tr><tr><td><code>partial</code></td><td><code>true</code> if some token data was missing. The real score may be lower.</td></tr><tr><td><code>reasons</code></td><td>What lowers the score, biggest first. Use <code>code</code> in your app, because the texts may change.</td></tr><tr><td><code>reason</code></td><td>Why there is no score: <code>not_a_wallet</code> or <code>no_activity</code>.</td></tr><tr><td><code>scoreVersion</code></td><td>Goes up if the scoring rules change.</td></tr></tbody></table></div><p>Reason codes: <code>visible_history</code>, <code>visible_holdings</code>, <code>visible_balance</code>, <code>time_pattern</code>, <code>active_today</code>, <code>high_frequency</code>.</p></section>
+<section aria-labelledby="error-title"><h2 id="error-title">Limits and errors</h2><div class="api-table"><table><thead><tr><th>Status</th><th>What to do</th></tr></thead><tbody><tr><td><code>400</code></td><td>The address or the request is not valid. Fix it before you retry.</td></tr><tr><td><code>429</code></td><td>Too many requests. Wait for the seconds in <code>Retry-After</code>.</td></tr><tr><td><code>502</code></td><td>The public Solana data provider did not answer. Try again shortly.</td></tr><tr><td><code>503</code></td><td>The service is busy. Try again in a minute.</td></tr></tbody></table></div><p>The limit is 30 requests a minute per IP address, and 60 a minute for everyone together. A lookup can take several seconds, so keep each result for a few minutes. Need more? Message <a href="https://x.com/zyvoraprotocol">@zyvoraprotocol on X</a>.</p></section>
+<section aria-labelledby="rules-title"><h2 id="rules-title">Please show it fairly</h2><div class="flow-grid"><article class="doc-card"><h3>It is a guide</h3><p>The score uses recent public activity only. It is not a security audit, and a high score does not mean that a wallet is anonymous.</p></article><article class="doc-card"><h3>Say where it comes from</h3><p>Show “Powered by ZYVORA” with a link next to the score, so people can check it themselves.</p></article><article class="doc-card"><h3>Respect your users</h3><p>We do not save the addresses you send. If you call from the browser, we see your visitor’s IP address, like any website. Our hosting may log requests.</p></article></div><div class="notice"><strong>Good to know:</strong> this is a free service on public infrastructure. We cannot promise that it is always available, so your app should keep working without it.</div></section></main><footer><span>ZYVORA Protocol · Privacy Beyond Boundaries</span><div class="docs-footer-links"><a href="/how-it-works/">How It Works</a><a href="/roadmap/">Roadmap</a><a href="/faq/">FAQ</a><a href="/#docs">Security disclosure</a><a href="https://github.com/zyvoraprotocol12/zyvora-protocol" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://x.com/zyvoraprotocol" target="_blank" rel="noopener noreferrer">𝕏 @zyvoraprotocol</a></div></footer></body></html>

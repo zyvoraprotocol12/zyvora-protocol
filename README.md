@@ -21,7 +21,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | [Prompt Risk Scanner](https://zyvoraprotocol.com/#ai-scanner) | Finds scams, manipulation and leaked keys in text |
 | [AI Agent Security](https://zyvoraprotocol.com/#agent-security) | Scores an AI agent's permissions and writes a starter policy |
 | [Post-Quantum Security](https://zyvoraprotocol.com/#post-quantum) | Shows what quantum computers mean for a wallet, compares file hashes and tests quantum-safe algorithms |
-| [Developer API](https://zyvoraprotocol.com/#developer-api) | Reads Solana data with one JSON request |
+| [Developer API](https://zyvoraprotocol.com/#developer-api) | Adds a wallet privacy score to your app, or reads Solana data with one JSON request ([docs](https://zyvoraprotocol.com/api/)) |
 
 ## What happens to your data
 
