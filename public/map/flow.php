@@ -4,7 +4,8 @@ declare(strict_types=1);
 const SYSTEM_PROGRAM = '11111111111111111111111111111111';
 const TOKEN_PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
 // A transaction that calls anything else is a trade or an app, not a simple wallet to wallet transfer.
-const PLAIN_PROGRAMS = [SYSTEM_PROGRAM, TOKEN_PROGRAMS[0], TOKEN_PROGRAMS[1], 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL', 'ComputeBudget111111111111111111111111111111', 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr', 'Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo'];
+const PLAIN_PROGRAMS = [SYSTEM_PROGRAM, TOKEN_PROGRAMS[0], TOKEN_PROGRAMS[1], 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL', 'ComputeBudget111111111111111111111111111111', 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr', 'Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo',
+    'L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95']; // Lighthouse: safety checks that Phantom adds to normal transfers.
 // Anyone can send a tiny amount to any wallet, so amounts under 0.002 SOL are not treated as a link.
 const DUST_LAMPORTS = 2000000;
 function txInstructions(array $tx): array { $i = $tx['transaction']['message']['instructions'] ?? null; return is_array($i) ? $i : []; }

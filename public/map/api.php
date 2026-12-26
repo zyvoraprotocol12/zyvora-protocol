@@ -6,9 +6,14 @@ header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex');
 require __DIR__ . '/flow.php';
-const RPC_URL = 'https://api.mainnet-beta.solana.com';
-const NEWEST = 20;
-const OLDEST = 4;
+const PUBLIC_RPC = 'https://api.mainnet-beta.solana.com';
+// Optional private endpoint, kept in one line in a file outside the public folder. Never print or log it.
+$own = trim((string)@file_get_contents(dirname((string)($_SERVER['DOCUMENT_ROOT'] ?? '')) . '/zyvora-rpc.txt', false, null, 0, 300));
+define('OWN_RPC', preg_match('~^https://[a-z0-9.-]+\.chainstack\.com/[A-Za-z0-9/_-]{8,}$~D', $own) === 1);
+define('RPC_URL', OWN_RPC ? $own : PUBLIC_RPC);
+// How many transactions may be read in how many seconds, by all visitors together. The public network counts refused calls too.
+define('PER_WINDOW', OWN_RPC ? 4 : 3); define('WINDOW', OWN_RPC ? 1.05 : 3.5);
+define('NEWEST', OWN_RPC ? 60 : 20); define('OLDEST', 4);
 function reply(int $status, array $body): void { http_response_code($status); echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); exit; }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { header('Allow: POST'); reply(405, ['error' => 'Use POST.']); }
 if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) reply(415, ['error' => 'JSON request body required.']);
@@ -33,16 +38,23 @@ function throttle(string $path): void {
     if (!is_array($s) || ($s['minute'] ?? null) !== $minute) $s = ['minute' => $minute, 'total' => 0, 'clients' => []];
     // One-way client code that changes every minute.
     $client = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? 'unknown') . '|' . $minute);
-    if ($s['total'] >= 10 || ($s['clients'][$client] ?? 0) >= 4) { flock($f, LOCK_UN); header('Retry-After: 60'); reply(429, ['error' => 'Too many maps right now. Please try again in one minute.']); }
+    if ($s['total'] >= 20 || ($s['clients'][$client] ?? 0) >= 8) { flock($f, LOCK_UN); header('Retry-After: 60'); reply(429, ['error' => 'Too many maps right now. Please try again in one minute.']); }
     $s['total']++; $s['clients'][$client] = ($s['clients'][$client] ?? 0) + 1;
     rewind($f); ftruncate($f, 0); fwrite($f, json_encode($s)); fflush($f); flock($f, LOCK_UN); fclose($f);
 }
 throttle(sys_get_temp_dir() . '/zyvora-map-' . hash('sha256', __DIR__) . '.rate');
+/** Reserves up to $want reads in the shared time window and returns how many are free now. Stores only times. */
+function slots(int $want): int {
+    $f = @fopen(sys_get_temp_dir() . '/zyvora-map-' . hash('sha256', __DIR__) . '.slots', 'c+'); if (!$f || !flock($f, LOCK_EX)) return 0;
+    $now = microtime(true); $t = array_values(array_filter((array)json_decode(stream_get_contents($f) ?: '[]', true), static fn($x) => is_numeric($x) && $x > $now - WINDOW && $x <= $now));
+    $n = max(0, min($want, PER_WINDOW - count($t))); for ($i = 0; $i < $n; $i++) $t[] = $now;
+    rewind($f); ftruncate($f, 0); fwrite($f, json_encode($t)); fflush($f); flock($f, LOCK_UN); fclose($f); return $n;
+}
 /** Runs several read-only calls together. A failed call gives null. */
 function rpcMany(array $calls): array {
-    $multi = curl_multi_init(); curl_multi_setopt($multi, CURLMOPT_MAX_HOST_CONNECTIONS, 6); $h = []; $out = [];
-    foreach ($calls as $k => [$method, $params]) {
-        $ch = curl_init(RPC_URL);
+    $multi = curl_multi_init(); curl_multi_setopt($multi, CURLMOPT_MAX_HOST_CONNECTIONS, 10); $h = []; $out = [];
+    foreach ($calls as $k => $c) {
+        [$method, $params] = $c; $ch = curl_init(RPC_URL);
         curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params]), CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 10, CURLOPT_FOLLOWLOCATION => false, CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'], CURLOPT_USERAGENT => 'ZYVORA-Map/1.0', CURLOPT_NOPROGRESS => false, CURLOPT_PROGRESSFUNCTION => static fn($c, $t, $n) => $n > 2000000 ? 1 : 0]);
         curl_multi_add_handle($multi, $ch); $h[$k] = $ch;
     }
@@ -75,17 +87,14 @@ if (!$good) reply(200, ['address' => $address, 'at' => time(), 'seen' => count($
 $pick = array_slice($good, 0, NEWEST); $old = $complete ? array_slice($good, max(NEWEST, count($good) - OLDEST)) : [];
 $when = []; foreach (array_merge($pick, $old) as $s) $when[$s['signature']] = (int)($s['blockTime'] ?? 0);
 $call = static fn(string $s) => ['getTransaction', [$s, ['commitment' => 'confirmed', 'encoding' => 'jsonParsed', 'maxSupportedTransactionVersion' => 0]]];
-$todo = []; foreach ($when as $s => $_) $todo[$s] = $call((string)$s);
-// The public network limits bursts, so transactions are read a few at a time and failed ones are tried again.
-$tx = []; $tries = []; $end = microtime(true) + 20;
-while ($todo && microtime(true) < $end) {
-    $part = array_slice($todo, 0, 4, true); $missed = false;
+$tries = array_fill_keys(array_keys($when), 0); $tx = []; $end = microtime(true) + 36;
+while ($tries && microtime(true) < $end) {
+    if (!($n = slots(count($tries)))) { usleep(250000); continue; }
+    $part = []; foreach (array_slice(array_keys($tries), 0, $n) as $s) $part[$s] = $call((string)$s);
     foreach (rpcMany($part) as $s => $v) {
-        $call = $todo[$s]; unset($todo[$s]);
-        if (is_array($v['value'] ?? null)) { $tx[$s] = $v; continue; }
-        $missed = true; $tries[$s] = ($tries[$s] ?? 0) + 1; if ($tries[$s] < 4) $todo[$s] = $call;
+        $t = $tries[$s] + 1; unset($tries[$s]);
+        if (is_array($v['value'] ?? null)) $tx[$s] = $v; elseif ($t < 4) $tries[$s] = $t;
     }
-    if ($todo) usleep($missed ? 2500000 : 900000);
 }
 $moves = []; $read = 0; $apps = 0;
 foreach ($when as $s => $t) {
@@ -95,4 +104,4 @@ foreach ($when as $s => $t) {
 }
 if (!$read) reply(502, ['error' => $down]);
 $last = $complete ? $good[count($good) - 1]['signature'] : null; $ft = $last !== null ? ($tx[$last]['value'] ?? null) : null;
-reply(200, ['address' => $address, 'at' => time(), 'seen' => count($good), 'complete' => $complete, 'asked' => count($when), 'read' => $read, 'apps' => $apps, 'moves' => $moves, 'first' => is_array($ft) ? firstFunder($ft, $address) : null, 'firstChecked' => is_array($ft)]);
+reply(200, ['address' => $address, 'at' => time(), 'seen' => count($good), 'complete' => $complete, 'asked' => count($when), 'oldest' => count($old), 'read' => $read, 'apps' => $apps, 'moves' => $moves, 'first' => is_array($ft) ? firstFunder($ft, $address) : null, 'firstChecked' => is_array($ft)]);

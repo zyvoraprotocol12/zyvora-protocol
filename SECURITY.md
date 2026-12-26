@@ -12,7 +12,7 @@ Never send a seed phrase, private key or passphrase. We will never ask for one.
 
 - **Identity challenges** last 15 minutes. The browser that created a challenge accepts one proof for it. Another browser, or one with cleared storage, cannot tell if a proof was used before and shows a warning. A person who relays your challenge to the real key holder can still pass on a valid proof.
 - **Identity proofs** use our own Schnorr implementation over the 2048-bit RFC 3526 group. It has not been independently audited, and JavaScript big integers do not run in constant time. Do not rely on it alone to protect money or prove a legal identity.
-- **Link Map** reads up to 24 transactions of a wallet. It skips trades and apps, cannot tell who owns a wallet, and can miss links.
+- **Link Map** reads the newest transactions of a wallet, not all of them. It skips trades and apps, cannot tell who owns a wallet, and can miss links.
 - **Messaging** has no forward secrecy. Anyone who gets the invite can read the messages the room still holds. The server can see IP addresses, timing and message sizes.
 - **Browser encryption** depends on the code the site serves. Someone who controls the server could change that code. The pages use a strict Content Security Policy and integrity hashes (SRI) on scripts, which help against altered script files but not against someone who can change the pages too.
 - **Rate limits** store a hashed client code for a short time. Someone with access to the server could work out the IP address behind a code.
