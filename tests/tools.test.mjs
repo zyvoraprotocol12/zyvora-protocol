@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { outdated } from '../tools/sri.mjs';
+import { linkMap, verdict, compare } from '../public/map/links.js';
 import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
 import { newIdentity, prove, newChallenge, challengeExpiry, useChallenge, openChallenges, CHALLENGE_SECONDS } from '../public/identity-v1.js';
 import { randomSecret, sealRelay, openRelay } from '../public/relay-v4.js';
@@ -112,4 +114,26 @@ test('an identity challenge expires and works only once', async () => {
   assert.throws(() => challengeExpiry(newChallenge('ab'.repeat(16), end + 9 * CHALLENGE_SECONDS)), /wrong expiry/);
   await assert.rejects(prove(newIdentity(), newChallenge('ab'.repeat(16), 1700000000)), /expired/);
   assert.deepEqual(openChallenges(list, end), {});
+});
+
+test('Link Map counts real transfers, not spam, and compares two wallets', () => {
+  const [A, B, X, S, F] = ['A', 'B', 'X', 'S', 'F'].map(c => c.repeat(40)), t = (from, to, asset = 'SOL', more = {}) => ({ from, to, asset, amount: 1, dust: false, bulk: false, time: 5, tx: 's', ...more });
+  const a = linkMap({ address: A, first: F, moves: [t(A, X), t(X, A), t(S, A, 'SOL', { dust: true }), t(S, A, 'Unknown'.padEnd(40, 'k'))] });
+  assert.deepEqual(a.links.map(w => w.id), [F, X]); assert.deepEqual(a.spam.map(w => w.id), [S]); assert.equal(a.links[1].n, 2);
+  assert.equal(verdict({ read: 3, asked: 3 }, a).title, '2 wallets can be linked to this one');
+  const b = moves => linkMap({ address: B, first: null, moves });
+  assert.equal(compare(a, b([t(B, A)])).tone, 'bad'); assert.deepEqual(compare(a, b([t(B, X)])).shared, [X]); assert.equal(compare(a, b([t(S, B, 'SOL', { dust: true })])).tone, 'ok');
+  assert.match(compare(a, linkMap({ address: B, first: F, moves: [] })).title, /first SOL/);
+});
+
+test('Link Map reads transfers and ignores trades and failed transactions', () => {
+  const code = `require 'public/map/flow.php'; [$t,$me]=json_decode(stream_get_contents(STDIN),true); echo json_encode([walletMoves($t,$me), firstFunder($t,$me)]);`;
+  const run = (tx, me) => JSON.parse(spawnSync('php', ['-r', code], { cwd: fileURLToPath(new URL('..', import.meta.url)), input: JSON.stringify([tx, me]) }).stdout.toString());
+  const sys = '1'.repeat(32), pay = (source, destination, lamports) => ({ programId: sys, parsed: { type: 'transfer', info: { source, destination, lamports } } }), tx = (instructions, err = null) => ({ meta: { err }, transaction: { message: { accountKeys: [], instructions } } });
+  const [ok, funder] = run(tx([pay('P', 'Q', 2e9)]), 'Q');
+  assert.equal(ok.kind, 'transfer'); assert.equal(ok.moves[0].from, 'P'); assert.equal(ok.moves[0].amount, 2); assert.equal(funder, 'P');
+  assert.equal(run(tx([{ programId: 'Swap' }, pay('P', 'Q', 2e9)]), 'P')[0].kind, 'app');
+  assert.deepEqual(run(tx([pay('P', 'Q', 2e9)], { x: 1 }), 'Q'), [{ kind: 'failed', moves: [] }, null]);
+  assert.equal(run(tx([pay('P', 'Q', 1)]), 'Q')[0].moves[0].dust, true);
+  assert.equal(run(tx(['a', 'b', 'c', 'd', 'Q'].map(x => pay('P', x, 2e9))), 'Q')[0].moves[0].bulk, true);
 });
