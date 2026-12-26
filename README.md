@@ -36,7 +36,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | Vault notes and passphrases | Stay in your browser. Notes are saved there encrypted with AES-256-GCM |
 | Text and code you scan | Stays in your browser |
 | Chat messages | Encrypted in your browser. The server holds the encrypted copy and stops returning it after an hour |
-| Addresses you look up | Sent through our server to a public Solana RPC and, for Token X-Ray, GeckoTerminal |
+| Addresses and names you look up | Sent through our server to a public Solana RPC. Token X-Ray also uses GeckoTerminal, RugCheck and Jupiter. Same Name Check uses Jupiter, DexScreener and GeckoTerminal |
 | Your IP address | Seen by our hosting. The lookup providers see our server's address, not yours |
 
 You can check these in the code: [`crypto.js`](public/crypto.js), [`relay-v4.php`](public/relay-v4.php), [`api-v6.php`](public/api-v6.php) and [`xray/api.php`](public/xray/api.php). Read [SECURITY.md](SECURITY.md) for the known limits.
