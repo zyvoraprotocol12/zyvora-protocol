@@ -91,3 +91,11 @@ test('page scripts come from this site only and the policy blocks the rest', () 
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /<script[^>]+src="(?:https?:)?\/\//);
 });
+
+test('the tools page is its own page and lists every dashboard tool', () => {
+  const read = f => readFileSync(new URL('../public/' + f, import.meta.url), 'utf8'), title = h => /<title>([^<]+)/.exec(h)[1];
+  const page = read('tools/index.html'), ids = [...read('app-v9.js').matchAll(/^ ?\[?\s*\['([a-z-]+)','[A-Z]/gm)].map(m => m[1]);
+  assert.notEqual(title(page), title(read('index.html')));
+  assert.equal(ids.length, 11);
+  for (const id of ids) assert.ok(page.includes(`href="/#${id}"`), id);
+});

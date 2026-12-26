@@ -10,6 +10,8 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 
 ## Tools
 
+[Compare all tools](https://zyvoraprotocol.com/tools/): what you enter, what you get and where your data goes.
+
 | Tool | What it does |
 | --- | --- |
 | [Token X-Ray](https://zyvoraprotocol.com/xray/) | Shows warning signs for a token: minting, freezing, top holders, liquidity and age |
