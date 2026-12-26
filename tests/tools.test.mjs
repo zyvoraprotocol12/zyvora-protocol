@@ -6,6 +6,7 @@ import { randomSecret, sealRelay, openRelay } from '../public/relay-v4.js';
 import { analyse, cleanMint, EXAMPLE } from '../public/xray/report.js';
 import { walletReport, scanPrompt, redact } from '../public/toolkit-v1.js';
 import { privacyScore } from '../public/score-card-v1.js';
+import { hasPrivateKey, quantumReport } from '../public/quantum-v1.js';
 
 const now = 1800000000;
 const token = extra => ({ mint: EXAMPLE, extensions: [], mintAuthority: null, freezeAuthority: null, holders: { count: 5000, top10: 20 }, market: { pools: true, liquidity: 90000, firstPool: now - 60 * 86400, curve: null }, ...extra });
@@ -51,4 +52,12 @@ test('privacy score falls as a wallet reveals more', () => {
 test('prompt scanner finds a seed phrase request and hides credentials', () => {
   assert.equal(scanPrompt('Please enter your seed phrase to continue').level, 'High');
   assert.ok(!redact('password=hunter2222').includes('hunter2222'));
+});
+
+test('quantum check tells key addresses from program addresses', () => {
+  assert.equal(hasPrivateKey('7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU'), true);
+  assert.equal(hasPrivateKey('5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1'), false);
+  assert.equal(quantumReport('5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1', 'seed').type, 'program');
+  assert.equal(quantumReport('7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', 'seed').type, 'seed');
+  assert.throws(() => quantumReport('abc', 'seed'));
 });
