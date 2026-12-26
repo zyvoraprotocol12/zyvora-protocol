@@ -26,5 +26,6 @@ export function linkMap(d) {
 export function verdict(d, m) {
   const n = m.links.length, a = m.to.length, b = m.from.length, w = k => k + (k > 1 ? ' wallets' : ' wallet'), tone = n ? 'warn' : 'unknown';
   if (n) return { n, tone, title: a && b ? 'Went to ' + w(a) + ', came from ' + w(b) : a ? 'Funds went to ' + w(a) : 'Funds came from ' + w(b), text: 'Press Follow on any wallet to see where its funds went next. Some of these may be exchanges.' };
+  if (d.reading) return { n, tone, title: 'No transfers in the newest transactions', text: 'We are still reading older ones. This page updates by itself.' };
   return { n, tone, title: 'No plain transfers found', text: d.apps ? 'This wallet mostly trades or uses apps. Those are not wallet to wallet transfers, so there is nothing to follow.' : d.read < d.asked ? 'Some transactions did not load. Please try again in a minute.' : 'We found no transfers with other wallets in the transactions we read. Older ones may exist.' };
 }
