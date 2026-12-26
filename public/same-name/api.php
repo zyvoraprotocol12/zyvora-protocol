@@ -13,7 +13,7 @@ const MINT = '/^[1-9A-HJ-NP-Za-km-z]{32,44}$/D';
 function reply(int $status, array $body): void { http_response_code($status); echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE); exit; }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { header('Allow: POST'); reply(405, ['error' => 'Use POST.']); }
 if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) reply(415, ['error' => 'JSON request body required.']);
-$input = json_decode((string)file_get_contents('php://input', false, null, 0, 1024), true);
+$input = defined('ZYVORA_ARGS') ? ZYVORA_ARGS : json_decode((string)file_get_contents('php://input', false, null, 0, 1024), true);
 $q = is_array($input) && is_string($input['q'] ?? null) ? trim($input['q']) : '';
 if (!preg_match('/^[^\p{C}]{2,60}$/u', $q)) reply(400, ['error' => 'Enter a token name of 2 to 60 letters, or a token address.']);
 $isMint = preg_match(MINT, $q) === 1;

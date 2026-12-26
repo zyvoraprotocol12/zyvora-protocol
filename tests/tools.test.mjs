@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { outdated } from '../tools/sri.mjs';
 import { linkMap, verdict } from '../public/map/links.js';
 import { group, verdict as nameVerdict, odd, oneOff, cleanQuery } from '../public/same-name/names.js';
+import { readInput, compare } from '../public/send/link.js';
 import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
 import { newIdentity, prove, newChallenge, challengeExpiry, useChallenge, openChallenges, CHALLENGE_SECONDS } from '../public/identity-v1.js';
 import { randomSecret, sealRelay, openRelay } from '../public/relay-v4.js';
@@ -161,4 +163,45 @@ test('Token X-Ray leaves trading pools out of the top holders', () => {
   assert.equal(many.top.length, 6); assert.equal(many.top10, null); assert.equal(run({ topHolders: [] }), null);
   const line = x => analyse(token({ holders: { count: 50, ...x } }), now).checks.find(c => c.title.startsWith('Top 10'));
   assert.match(line({ top10: 33.5, poolsOut: true, pools: 42.7 }).text, /not counted. They hold 42.7%/); assert.match(line({ top10: 73, poolsOut: false }).text, /can include trading pools/);
+});
+
+test('Send Check reads links safely and spots look-alike addresses', () => {
+  assert.deepEqual(readInput(' https://solscan.io/token/' + EXAMPLE + '?x=1 '), { address: EXAMPLE });
+  const pay = readInput('solana:' + EXAMPLE + '?amount=0.5&spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&label=Shop%E2%80%AE&memo=order%201').pay;
+  assert.deepEqual([pay.amount, pay.asset, pay.label, pay.memo], ['0.5', 'USDC', 'Shop', 'order 1']);
+  assert.equal(readInput('solana:https%3A%2F%2Fpay.example%2Fx').site, 'pay.example');
+  for (const bad of ['', 'abc', '0x' + 'a'.repeat(40), 'solana:http://a.example', 'solana:abc?amount=1', 'solana:' + EXAMPLE + '?amount=1&amount=2', 'solana:' + EXAMPLE + '?amount=-1', 'one two three four five six seven eight nine ten eleven twelve']) assert.throws(() => readInput(bad), bad);
+  assert.equal(compare(EXAMPLE, ''), null);
+  assert.equal(compare(EXAMPLE, EXAMPLE + ' ').tone, 'ok');
+  assert.match(compare(EXAMPLE, EXAMPLE.slice(0, 20) + 'X' + EXAMPLE.slice(21)).text, /look-alike/);
+});
+
+test('Send Check tells wallets from token contracts, token accounts and programs', t => {
+  const sys = '1'.repeat(32), spl = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', wallet = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', pda = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
+  const acc = (owner, space, data = '', executable = false) => ({ owner, space, executable, data: [data, 'base64'] });
+  const cases = [[wallet, acc(sys, 0)], [pda, acc(sys, 0)], [wallet, null], [pda, null], [EXAMPLE, acc(spl, 82)], [wallet, acc(spl, 165, '@ACC@')], [spl, acc('BPFLoader2111111111111111111111111111111111', 9, '', true)], [wallet, acc('Stake11111111111111111111111111111111111111', 200)], ['1nc1nerator11111111111111111111111111111111', acc(sys, 0)]];
+  const code = "require 'public/send/address.php'; $d = json_decode(str_replace('@ACC@', base64_encode(addressBytes('" + EXAMPLE + "') . addressBytes('" + wallet + "') . str_repeat(\"\\0\", 101)), stream_get_contents(STDIN)), true); echo json_encode(array_map(fn($c) => describeAddress($c[0], $c[1]), $d));";
+  const run = spawnSync('php', ['-r', code], { input: JSON.stringify(cases), encoding: 'utf8', cwd: new URL('..', import.meta.url) });
+  if (run.error) return t.skip('PHP is not installed');
+  const out = JSON.parse(run.stdout);
+  assert.deepEqual(out.map(r => r.kind), ['wallet', 'app_wallet', 'empty', 'empty_app', 'token', 'token_account', 'program', 'app', 'burn']);
+  assert.deepEqual([out[5].wallet, out[5].token], [wallet, EXAMPLE]);
+});
+
+test('PHP and JavaScript agree on which addresses can have a private key', t => {
+  const list = Array.from({ length: 120 }, (_, i) => createHash('sha256').update('zyvora ' + i).digest('hex')).concat('00'.repeat(32), '01' + '00'.repeat(31), 'ec' + 'ff'.repeat(30) + '7f', 'ed' + 'ff'.repeat(30) + '7f', 'ff'.repeat(32));
+  const code = "require 'public/send/address.php'; echo json_encode(array_map(fn($h) => [addressText(hex2bin($h)), canHaveKey(hex2bin($h))], json_decode(stream_get_contents(STDIN), true)));";
+  const run = spawnSync('php', ['-r', code], { input: JSON.stringify(list), encoding: 'utf8', cwd: new URL('..', import.meta.url) });
+  if (run.error) return t.skip('PHP is not installed');
+  const out = JSON.parse(run.stdout); assert.ok(out.some(r => r[1]) && out.some(r => !r[1]));
+  for (const [address, key] of out) assert.equal(key, hasPrivateKey(address), address);
+});
+
+test('the MCP server groups names like the website', t => {
+  const names = [['ZYV', 'ZYVORA Protocol'], ['ZYV', 'Other'], ['$zyv', 'x'], ['ZYVORA', 'Zyvora Science'], ['PUMP', 'Pump'], ['PEPE', 'Pepe'], ['PEPES', 'Pepes'], ['РЕРЕ', 'Fake'], ['PEP3', 'n'], ['BABYPEPE', 'Baby Pepe'], ['FWOG', 'Fwog'], ['PROTO', 'Some Protocol'], ['TOAD', 'The Toad Pepe']];
+  const tokens = names.map(([symbol, name], i) => ({ mint: 'm' + i, symbol, name, listed: i % 3 === 0 ? true : i % 3 === 1 ? false : null, holders: i * 10, liquidity: 5, created: null }));
+  const cases = [{ q: 'ZYV', self: null, tokens }, { q: 'pepe', self: null, tokens }, { q: 'm0', self: 'm0', tokens }, { q: 'zz', self: null, tokens }];
+  const run = spawnSync('php', ['-r', "require 'public/mcp/names.php'; echo json_encode(array_map('nameMatches', json_decode(stream_get_contents(STDIN), true)));"], { input: JSON.stringify(cases), encoding: 'utf8', cwd: new URL('..', import.meta.url) });
+  if (run.error) return t.skip('PHP is not installed');
+  JSON.parse(run.stdout).forEach((out, i) => { const g = group(cases[i]), of = k => out.tokens.filter(x => x.match === k).map(x => x.mint); assert.deepEqual(of('same'), g.same.map(x => x.mint)); assert.deepEqual(of('similar'), g.similar.map(x => x.mint)); assert.equal(out.same, g.same.length); });
 });

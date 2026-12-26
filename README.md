@@ -16,6 +16,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | --- | --- |
 | [Token X-Ray](https://zyvoraprotocol.com/xray/) | Shows warning signs for a token: minting, freezing, top holders, liquidity and age |
 | [Same Name Check](https://zyvoraprotocol.com/same-name/) | Finds Solana tokens with the same or a similar name and lists their addresses |
+| [Send Check](https://zyvoraprotocol.com/send/) | Shows if an address is a wallet, a token contract or a program before you pay, and reads payment links |
 | [Link Map](https://zyvoraprotocol.com/map/) | Shows where a wallet's funds went and came from, and follows them from wallet to wallet |
 | [Wallet Privacy Scanner](https://zyvoraprotocol.com/#wallet-scan) | Gives a wallet a privacy score out of 100 and a card to share |
 | [Transaction Verifier](https://zyvoraprotocol.com/#transaction-verifier) | Checks if a payment went through and what moved |
@@ -28,6 +29,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | [AI Agent Security](https://zyvoraprotocol.com/#agent-security) | Scores an AI agent's permissions and writes a starter policy |
 | [Post-Quantum Security](https://zyvoraprotocol.com/#post-quantum) | Quantum Wallet Check: shows what quantum computers mean for a wallet and what to do now, without sending the address anywhere. Also compares file hashes and tests quantum-safe algorithms |
 | [Developer API](https://zyvoraprotocol.com/#developer-api) | Adds a wallet privacy score to your app, or reads Solana data with one JSON request ([docs](https://zyvoraprotocol.com/api/)) |
+| [MCP Server](https://zyvoraprotocol.com/mcp/) | Gives AI agents five of these checks, read-only and without a key |
 
 ## What happens to your data
 
@@ -40,6 +42,14 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | Your IP address | Seen by our hosting. The lookup providers see our server's address, not yours |
 
 You can check these in the code: [`crypto.js`](public/crypto.js), [`relay-v4.php`](public/relay-v4.php), [`api-v6.php`](public/api-v6.php) and [`xray/api.php`](public/xray/api.php). Read [SECURITY.md](SECURITY.md) for the known limits.
+
+## Use it from an AI agent
+
+```bash
+claude mcp add --transport http zyvora https://zyvoraprotocol.com/mcp/server.php
+```
+
+Any app that accepts a remote MCP server can use the same address. The code is in [`mcp/server.php`](public/mcp/server.php).
 
 ## Run it on your computer
 

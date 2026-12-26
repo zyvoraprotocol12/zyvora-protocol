@@ -15,7 +15,7 @@ const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 function reply(int $status, array $body): void { http_response_code($status); echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); exit; }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { header('Allow: POST'); reply(405, ['error' => 'Use POST.']); }
 if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) reply(415, ['error' => 'JSON request body required.']);
-$input = json_decode((string)file_get_contents('php://input', false, null, 0, 1024), true);
+$input = defined('ZYVORA_ARGS') ? ZYVORA_ARGS : json_decode((string)file_get_contents('php://input', false, null, 0, 1024), true);
 $mint = is_array($input) ? ($input['mint'] ?? '') : '';
 function base58Valid(string $s): bool {
     if (!preg_match('/^[1-9A-HJ-NP-Za-km-z]{32,44}$/D', $s)) return false;

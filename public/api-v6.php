@@ -24,7 +24,7 @@ if ($method==='GET') {
     if (stripos($_SERVER['CONTENT_TYPE']??'','application/json')!==0) reply(415,['error'=>'JSON request body required.']);
     $body=file_get_contents('php://input',false,null,0,4097);
     if ($body===false||strlen($body)>4096) reply(413,['error'=>'Request too large.']);
-    $input=json_decode($body,true);
+    $input=defined('ZYVORA_ARGS')?ZYVORA_ARGS:json_decode($body,true);
     if (!is_array($input)) reply(400,['error'=>'Invalid JSON.']);
 } else { header('Allow: GET, POST'); reply(405,['error'=>'GET health or POST JSON only.']); }
 $action=$input['action']??'health';
