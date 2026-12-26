@@ -1,6 +1,11 @@
 Options -Indexes
 DirectoryIndex index.html
 ErrorDocument 404 /404.html
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^(?:tools|dashboard)/?$ /#dashboard [R=302,NE,L]
+RewriteRule ^(?:(?:tools|dashboard)/)?(wallet-scan|transaction-verifier|vault|zk-identity|payments|messaging|ai-scanner|contract-scanner|agent-security|post-quantum|developer-api)/?$ /#$1 [R=302,NE,L]
+</IfModule>
 <IfModule mod_headers.c>
 <FilesMatch "\.html$">
 Header set Cache-Control "no-cache"

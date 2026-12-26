@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { outdated } from '../tools/sri.mjs';
 import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
 import { newIdentity, prove } from '../public/identity-v1.js';
 import { randomSecret, sealRelay, openRelay } from '../public/relay-v4.js';
@@ -26,8 +28,18 @@ test('room message opens only with the room key', async () => {
   await assert.rejects(openRelay(sealed, room, randomSecret()));
 });
 
+test('a changed, borrowed or old identity proof is refused', async () => {
+  const p = JSON.parse(await prove(newIdentity(), 'c')), check = x => verifyProof(JSON.stringify({ ...p, ...x }), 'c').catch(() => false);
+  assert.equal(await check({}), true);
+  assert.equal(await check({ publicKey: newIdentity().publicKey }), false);
+  for (const k of ['publicKey', 'commitment', 'response']) for (const v of ['0', '1', '2', 'f'.repeat(512), '-1', '', null]) assert.equal(await check({ [k]: v }), false);
+  assert.equal(await check({ context: 'other' }), false);
+  await assert.rejects(verifyProof(JSON.stringify({ ...p, version: 2 }), 'c'), /older version/);
+});
+
 test('identity proof is tied to its challenge', async () => {
-  const proof = await prove(newIdentity(), 'challenge-1');
+  const identity = newIdentity(), proof = await prove(identity, 'challenge-1'), p = JSON.parse(proof);
+  assert.equal(p.version, 3); assert.equal(p.publicKey, identity.publicKey); assert.ok(!proof.includes(identity.secret));
   assert.equal(await verifyProof(proof, 'challenge-1'), true);
   await assert.rejects(async () => { if (!await verifyProof(proof, 'challenge-2')) throw Error('invalid'); });
 });
@@ -69,4 +81,13 @@ test('PHP score API gives the same score as the website', t => {
   const run = spawnSync('php', ['-r', code], { input: JSON.stringify(cases), encoding: 'utf8', cwd: new URL('..', import.meta.url) });
   if (run.error) return t.skip('PHP is not installed');
   assert.deepEqual(JSON.parse(run.stdout), cases.map(d => privacyScore(walletReport(d, now), d).score));
+});
+
+test('script integrity hashes match the files', () => assert.deepEqual(outdated(), []));
+
+test('page scripts come from this site only and the policy blocks the rest', () => {
+  const policy = readFileSync(new URL('../public/.htaccess', import.meta.url), 'utf8');
+  assert.match(policy, /Content-Security-Policy "default-src 'self'; script-src 'self';/);
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /<script[^>]+src="(?:https?:)?\/\//);
 });

@@ -1,5 +1,5 @@
 // No network access or storage is used by these helpers.
-import {validBase58,encrypt,decrypt,createProof,verifyProof,hashText} from './crypto.js?v=2';
+import {validBase58,encrypt,decrypt,createProof,verifyProof,hashText} from './crypto.js?v=3';
 import {summarizeActivity,pqSelfTest} from './security-v2.js?v=1';
 export function offlineWallet(text) {
  if(typeof text!=='string'||text.length>500000)throw Error('Snapshot exceeds 500 KB.');

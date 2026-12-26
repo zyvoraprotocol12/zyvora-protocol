@@ -1,4 +1,4 @@
-import {encrypt,decrypt,hashText} from './crypto.js?v=2';
+import {encrypt,decrypt,hashText} from './crypto.js?v=3';
 export function randomSecret(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')}
 export function checkSecret(s){if(!/^[a-f0-9]{64}$/.test(s))throw Error('Use a generated 64-character hexadecimal secret.');return s}
 export async function sealRelay(text,room,key){checkSecret(room);checkSecret(key);if(room===key)throw Error('Room and encryption key must differ.');if(!text.trim()||new TextEncoder().encode(text).length>6000)throw Error('Enter 1–6000 UTF-8 bytes.');return encrypt(text,key,'relay:'+await hashText(room,'SHA-256'))}

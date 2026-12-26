@@ -1,5 +1,7 @@
 # ZYVORA Protocol
 
+[![Tests](https://github.com/zyvoraprotocol12/zyvora-protocol/actions/workflows/test.yml/badge.svg)](https://github.com/zyvoraprotocol12/zyvora-protocol/actions/workflows/test.yml)
+
 Privacy and security tools for Solana. Check a token before you buy it, see what a wallet reveals, and keep notes and messages encrypted in your browser.
 
 **Website:** [zyvoraprotocol.com](https://zyvoraprotocol.com/) · **X:** [@zyvoraprotocol](https://x.com/zyvoraprotocol)
@@ -16,7 +18,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | [Encrypted Vault](https://zyvoraprotocol.com/#vault) | Keeps encrypted notes on your device |
 | [Encrypted Messaging](https://zyvoraprotocol.com/#messaging) | Opens a temporary chat room with an invite link |
 | [Payment Requests](https://zyvoraprotocol.com/#payments) | Creates a Solana Pay link and QR code, then checks if it was paid |
-| [Zero-Knowledge Identity](https://zyvoraprotocol.com/#zk-identity) | Proves you hold a key without showing it (research code) |
+| [Zero-Knowledge Identity](https://zyvoraprotocol.com/#zk-identity) | Proves you hold a key without showing it (our own code, not independently audited) |
 | [Smart Contract Scanner](https://zyvoraprotocol.com/#contract-scanner) | Checks tokens, program upgrade rights and Rust source |
 | [Prompt Risk Scanner](https://zyvoraprotocol.com/#ai-scanner) | Finds scams, manipulation and leaked keys in text |
 | [AI Agent Security](https://zyvoraprotocol.com/#agent-security) | Scores an AI agent's permissions and writes a starter policy |
@@ -47,11 +49,13 @@ Then open `http://localhost:8000`. Encrypted Messaging only accepts requests fro
 
 ## Tests
 
-You need Node.js 22 or newer.
+You need Node.js 22 or newer and PHP 8.1 or newer. GitHub Actions runs the same tests on every push.
 
 ```bash
 npm test
 ```
+
+After you change a script, run `npm run sri` to update the integrity hashes in the pages.
 
 ## $ZYV
 
