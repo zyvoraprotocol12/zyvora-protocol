@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { outdated } from '../tools/sri.mjs';
 import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
-import { newIdentity, prove } from '../public/identity-v1.js';
+import { newIdentity, prove, newChallenge, challengeExpiry, useChallenge, openChallenges, CHALLENGE_SECONDS } from '../public/identity-v1.js';
 import { randomSecret, sealRelay, openRelay } from '../public/relay-v4.js';
 import { analyse, cleanMint, EXAMPLE } from '../public/xray/report.js';
 import { walletReport, scanPrompt, redact } from '../public/toolkit-v1.js';
@@ -98,4 +98,18 @@ test('the tools page is its own page and lists every dashboard tool', () => {
   assert.notEqual(title(page), title(read('index.html')));
   assert.equal(ids.length, 11);
   for (const id of ids) assert.ok(page.includes(`href="/#${id}"`), id);
+});
+
+test('an identity challenge expires and works only once', async () => {
+  const c = newChallenge('ab'.repeat(16)), end = challengeExpiry(c), list = { [c]: { end, used: false } };
+  assert.equal(await verifyProof(await prove(newIdentity(), c), c), true);
+  assert.equal(useChallenge(list, c), 'fresh');
+  assert.throws(() => useChallenge(list, c), /already used/);
+  assert.equal(useChallenge({}, c), 'unknown');
+  assert.equal(useChallenge({}, 'free text'), 'unknown');
+  assert.throws(() => challengeExpiry(c, end), /expired/);
+  assert.throws(() => useChallenge(list, c, end + 1), /expired/);
+  assert.throws(() => challengeExpiry(newChallenge('ab'.repeat(16), end + 9 * CHALLENGE_SECONDS)), /wrong expiry/);
+  await assert.rejects(prove(newIdentity(), newChallenge('ab'.repeat(16), 1700000000)), /expired/);
+  assert.deepEqual(openChallenges(list, end), {});
 });
