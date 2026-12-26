@@ -15,6 +15,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | Tool | What it does |
 | --- | --- |
 | [Token X-Ray](https://zyvoraprotocol.com/xray/) | Shows warning signs for a token: minting, freezing, top holders, liquidity and age |
+| [Same Name Check](https://zyvoraprotocol.com/same-name/) | Finds Solana tokens with the same or a similar name and lists their addresses |
 | [Link Map](https://zyvoraprotocol.com/map/) | Shows where a wallet's funds went and came from, and follows them from wallet to wallet |
 | [Wallet Privacy Scanner](https://zyvoraprotocol.com/#wallet-scan) | Gives a wallet a privacy score out of 100 and a card to share |
 | [Transaction Verifier](https://zyvoraprotocol.com/#transaction-verifier) | Checks if a payment went through and what moved |
