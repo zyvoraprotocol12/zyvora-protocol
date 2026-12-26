@@ -7,6 +7,9 @@ header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex');
 const RPC_URL = 'https://api.mainnet-beta.solana.com';
 const MARKET_URL = 'https://api.geckoterminal.com/api/v2/networks/solana/tokens/';
+const RUGCHECK_URL = 'https://api.rugcheck.xyz/v1/tokens/';
+const JUPITER_URL = 'https://lite-api.jup.ag/tokens/v2/search?query=';
+require __DIR__ . '/holders.php';
 const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 function reply(int $status, array $body): void { http_response_code($status); echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); exit; }
@@ -44,11 +47,11 @@ function throttle(string $path): void {
 }
 throttle($base . '.rate');
 $rpcBody = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'getAccountInfo', 'params' => [$mint, ['commitment' => 'confirmed', 'encoding' => 'jsonParsed']]]);
-$jobs = ['chain' => [RPC_URL, $rpcBody], 'market' => [MARKET_URL . $mint . '?include=top_pools', null], 'info' => [MARKET_URL . $mint . '/info', null]];
+$jobs = ['chain' => [RPC_URL, $rpcBody], 'market' => [MARKET_URL . $mint . '?include=top_pools', null], 'info' => [MARKET_URL . $mint . '/info', null], 'rug' => [RUGCHECK_URL . $mint . '/report', null], 'jup' => [JUPITER_URL . $mint, null]];
 $multi = curl_multi_init(); $h = [];
 foreach ($jobs as $k => [$url, $post]) {
     $ch = curl_init($url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 9, CURLOPT_FOLLOWLOCATION => false, CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json'], CURLOPT_USERAGENT => 'ZYVORA-XRay/1.0', CURLOPT_NOPROGRESS => false, CURLOPT_PROGRESSFUNCTION => static fn($c, $t, $n) => $n > 1500000 ? 1 : 0]);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 9, CURLOPT_FOLLOWLOCATION => false, CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json'], CURLOPT_USERAGENT => 'ZYVORA-XRay/1.0', CURLOPT_NOPROGRESS => false, CURLOPT_PROGRESSFUNCTION => static fn($c, $t, $n) => $n > 3000000 ? 1 : 0]);
     if ($post !== null) curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $post]);
     curl_multi_add_handle($multi, $ch); $h[$k] = $ch;
 }
@@ -91,7 +94,12 @@ if (is_array($m) && ($m['address'] ?? '') === $mint) {
 }
 $hd = $res['info']['data']['attributes']['holders'] ?? null;
 if (is_array($hd)) { $top = $num($hd['distribution_percentage']['top_10'] ?? null); $n = $num($hd['count'] ?? null); if ($top !== null || $n !== null) $out['holders'] = ['count' => $n === null ? null : (int)$n, 'top10' => $top, 'updated' => is_string($hd['last_updated'] ?? null) ? $hd['last_updated'] : null]; }
+// Trading pools are not holders, so they are left out where a source tells them apart.
+$list = is_array($res['rug']) && ($res['rug']['mint'] ?? '') === $mint ? holderList($res['rug']) : null;
+$jup = $num(($res['jup'][0]['id'] ?? '') === $mint ? ($res['jup'][0]['audit']['topHoldersPercentage'] ?? null) : null);
+$share = $list['top10'] ?? $jup;
+if ($list || $share !== null) $out['holders'] = ['top10' => $share ?? ($out['holders']['top10'] ?? null), 'poolsOut' => $share !== null, 'pools' => $list['pools'] ?? null, 'top' => $list['top'] ?? []] + ($out['holders'] ?? ['count' => null, 'updated' => null]);
 // "No market" is reported only when the provider really said so.
 $out['marketError'] = $out['market'] === null && ($codes['market'] ?? 0) !== 404;
-if (!$out['marketError']) { @file_put_contents($slot, json_encode($out), LOCK_EX); @chmod($slot, 0600); }
+if (!$out['marketError'] && ($out['holders']['poolsOut'] ?? false)) { @file_put_contents($slot, json_encode($out), LOCK_EX); @chmod($slot, 0600); }
 reply(200, $out);

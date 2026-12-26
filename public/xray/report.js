@@ -24,7 +24,7 @@ export function analyse(d, now = Date.now() / 1000) {
   if (has('defaultAccountState')) add('bad', 'New holders start frozen', 'A new wallet cannot trade until someone approves it.');
   if (has('transferFeeConfig')) { const f = (d.feeBps || 0) / 100; add(f >= 10 ? 'bad' : 'warn', f ? f + '% fee on every transfer' : 'A transfer fee can be added', f ? 'This is taken each time the token moves.' : 'The fee is 0% now, but someone can raise it.'); }
   if (!h || h.top10 == null) add('unknown', 'Holder data is not available', 'We could not check whether a few wallets own most of the supply.');
-  else { const t = Math.min(100, h.top10).toFixed(1); add(h.top10 >= 50 ? 'warn' : 'ok', 'Top 10 addresses hold ' + t + '%', (h.top10 >= 50 ? 'If they sell, the price can fall quickly. ' : '') + 'This can include trading pools and launch curves.'); }
+  else { const t = Math.min(100, h.top10).toFixed(1); const who = h.poolsOut ? 'wallets' : 'addresses', about = !h.poolsOut ? 'This can include trading pools and launch curves.' : 'Known trading pools and launch curves are not counted.' + (h.pools ? ' They hold ' + h.pools.toFixed(1) + '%.' : ''); add(h.top10 >= 50 ? 'warn' : 'ok', 'Top 10 ' + who + ' hold ' + t + '%', (h.top10 >= 50 ? 'If they sell, the price can fall quickly. ' : '') + about); }
   if (!m) add('unknown', d.marketError ? 'Market data did not load' : 'No market was found', d.marketError ? 'Liquidity and age were not checked. Try again shortly.' : 'We found no trading pool, so you may not be able to sell.');
   else {
     const l = m.pools ? m.liquidity : null;

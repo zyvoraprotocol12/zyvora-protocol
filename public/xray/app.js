@@ -1,4 +1,4 @@
-import { EXAMPLE, cleanMint, cleanText, usd, pct, age, established, analyse } from './report.js?v=3';
+import { EXAMPLE, cleanMint, cleanText, usd, pct, age, established, analyse } from './report.js?v=4';
 const $ = id => document.getElementById(id), MARK = { ok: '✓', warn: '!', bad: '✕', unknown: '?' }, WORD = { ok: 'OK', warn: 'Caution', bad: 'Red flag', unknown: 'Not checked' };
 let current = null, ticket = 0, preview = '', drawing = 0;
 const STYLES = {
@@ -30,9 +30,15 @@ function show(d) {
   const facts = [['Price', usd(m?.price)], ['24h change', pct(m?.change24)], ['Token value', usd(m?.value)], ['24h volume', usd(m?.volume24)], ['Holders', d.holders?.count?.toLocaleString('en-US') || 'Unknown'], ['Main pool age', established(d) ? 'Not shown' : age(m?.firstPool, Date.now() / 1000)]];
   $('facts').replaceChildren(...facts.map(([k, v]) => { const x = el('div'); x.append(el('dt', '', k), el('dd', '', v)); return x; }));
   list('checks', r.checks); list('privacy', r.privacy);
-  $('r-time').textContent = 'Checked ' + new Date(d.at * 1000).toLocaleString() + (d.holders?.updated ? '. Holder data from ' + new Date(d.holders.updated).toLocaleString() : '') + '. Sources: Solana public RPC and GeckoTerminal.';
-  note(''); pick(document.documentElement.classList.contains('dark') ? 'dark' : 'light'); draw();
+  $('r-time').textContent = 'Checked ' + new Date(d.at * 1000).toLocaleString() + (d.holders?.updated ? '. Holder data from ' + new Date(d.holders.updated).toLocaleString() : '') + '. Sources: Solana public RPC, GeckoTerminal, RugCheck and Jupiter.';
+  holders(d.holders); note(''); pick(document.documentElement.classList.contains('dark') ? 'dark' : 'light'); draw();
   $('report').hidden = false; $('report').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); $('r-symbol').focus({ preventScroll: true });
+}
+/** Lists the largest wallets. Trading pools are left out by the server. */
+function holders(h) {
+  const top = h?.top || [], tags = { creator: 'Token creator', locked: 'Lock or vault' }; $('holders-box').hidden = !top.length;
+  $('holders-title').textContent = 'Top ' + top.length + (top.length === 1 ? ' holder' : ' holders'); $('holders-note').textContent = 'Known trading pools and launch curves are not in this list.' + (h?.pools ? ' They hold ' + h.pools.toFixed(1) + '% of the supply.' : '');
+  $('holders').replaceChildren(...top.map(w => { const li = el('li'), a = el('a', '', w.owner.slice(0, 4) + '…' + w.owner.slice(-4) + ' ↗'), left = el('span', 'x-who'); a.href = 'https://explorer.solana.com/address/' + w.owner; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = w.owner; left.append(a); if (tags[w.tag]) left.append(el('span', 'tag', tags[w.tag])); li.append(left, el('strong', '', (w.pct < 0.01 ? '<0.01' : w.pct.toFixed(2)) + '%')); return li; }));
 }
 /** The share card is drawn on this device. Token logos are left out because loading them would contact other servers. */
 async function card(style = chosen()) {

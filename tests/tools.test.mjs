@@ -151,3 +151,14 @@ test('Same Name Check separates the same name from similar ones', () => {
   assert.equal(oneOff('pepe', 'peppe'), true); assert.equal(oneOff('pepe', 'papa'), false);
   assert.equal(cleanQuery(' $PEPE '), 'PEPE'); assert.equal(cleanQuery('https://solscan.io/token/' + EXAMPLE + '?x=1'), EXAMPLE); assert.throws(() => cleanQuery('a'), /at least 2/); assert.throws(() => cleanQuery('https://example.com/x'), /address itself/);
 });
+
+test('Token X-Ray leaves trading pools out of the top holders', () => {
+  const run = r => JSON.parse(spawnSync('php', ['-r', `require 'public/xray/holders.php'; echo json_encode(holderList(json_decode(stream_get_contents(STDIN),true)));`], { cwd: fileURLToPath(new URL('..', import.meta.url)), input: JSON.stringify(r) }).stdout.toString());
+  const id = c => c.repeat(40), h = (address, owner, pct) => ({ address: id(address), owner: id(owner), pct });
+  const r = run({ topHolders: [h('a', 'P', 42), h('b', 'V', 9), h('c', 'M', 8), h('d', 'W', 4), h('e', 'W', 1), h('f', 'C', 3), h('g', 'L', 2)], knownAccounts: { [id('P')]: { type: 'AMM' }, [id('b')]: { type: 'AMM' }, [id('C')]: { type: 'CREATOR' }, [id('L')]: { type: 'LOCKER' } }, markets: [{ pubkey: id('M') }] });
+  assert.equal(r.pools, 59); assert.equal(r.top10, 10); assert.deepEqual(r.top.map(w => [w.owner[0], w.pct, w.tag]), [['W', 5, null], ['C', 3, 'creator'], ['L', 2, 'locked']]);
+  const many = run({ topHolders: Array.from({ length: 20 }, (_, i) => h('123456789ABCDEFGHJKL'[i], 'abcdefghijkmnopqrstu'[i], 2)), knownAccounts: Object.fromEntries([...'abcdefghijkmno'].map(c => [id(c), { type: 'AMM' }])) });
+  assert.equal(many.top.length, 6); assert.equal(many.top10, null); assert.equal(run({ topHolders: [] }), null);
+  const line = x => analyse(token({ holders: { count: 50, ...x } }), now).checks.find(c => c.title.startsWith('Top 10'));
+  assert.match(line({ top10: 33.5, poolsOut: true, pools: 42.7 }).text, /not counted. They hold 42.7%/); assert.match(line({ top10: 73, poolsOut: false }).text, /can include trading pools/);
+});
