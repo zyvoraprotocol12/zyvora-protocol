@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { outdated } from '../tools/sri.mjs';
 import { linkMap, verdict } from '../public/map/links.js';
 import { group, verdict as nameVerdict, odd, oneOff, cleanQuery } from '../public/same-name/names.js';
+import { compare as compareTokens, readPair, readLink, EXAMPLES } from '../public/compare/compare.js';
 import { readInput, compare } from '../public/send/link.js';
 import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
 import { newIdentity, prove, newChallenge, challengeExpiry, useChallenge, openChallenges, CHALLENGE_SECONDS } from '../public/identity-v1.js';
@@ -204,4 +205,23 @@ test('the MCP server groups names like the website', t => {
   const run = spawnSync('php', ['-r', "require 'public/mcp/names.php'; echo json_encode(array_map('nameMatches', json_decode(stream_get_contents(STDIN), true)));"], { input: JSON.stringify(cases), encoding: 'utf8', cwd: new URL('..', import.meta.url) });
   if (run.error) return t.skip('PHP is not installed');
   JSON.parse(run.stdout).forEach((out, i) => { const g = group(cases[i]), of = k => out.tokens.filter(x => x.match === k).map(x => x.mint); assert.deepEqual(of('same'), g.same.map(x => x.mint)); assert.deepEqual(of('similar'), g.similar.map(x => x.mint)); assert.equal(out.same, g.same.length); });
+});
+
+test('Token Compare shows both tokens and never names a winner', () => {
+  const a = { ...token(), symbol: 'AAA', holders: { count: 5000, top10: 40, poolsOut: true } }, b = { ...token(), mint: EXAMPLES[0], symbol: 'BBB', mintAuthority: 'x', holders: { count: 900, top10: 20, poolsOut: true }, market: { ...token().market, liquidity: 9000 } };
+  const c = compareTokens(a, b, now), row = n => c.rows.find(r => r.label === n).cells;
+  assert.deepEqual(row('New tokens can be created').map(x => x.text + ':' + x.status), ['No:ok', 'Yes:bad']);
+  assert.deepEqual(row('Largest pool').map(x => x.status), ['ok', 'warn']);
+  assert.deepEqual(row('Top 10 wallets hold').map(x => x.text), ['40.0%', '20.0%']);
+  assert.match(c.notes.join(' '), /Only \$BBB can still have new tokens created.*more of \$AAA: 40\.0% against 20\.0%.*\$AAA has the larger pool/);
+  assert.doesNotMatch(JSON.stringify([c.rows, c.notes]), /winner|better|safer|best/i);
+  const none = compareTokens({ ...a, holders: null, market: null, marketError: true }, a, now);
+  assert.equal(none.rows.find(r => r.label === 'Largest pool').cells[0].text, 'Unknown'); assert.match(none.notes.join(' '), /not complete/);
+  assert.match(none.sides[0].label, /^\$AAA \(/);
+});
+
+test('Token Compare reads two different addresses and shared links', () => {
+  assert.deepEqual(readPair('https://solscan.io/token/' + EXAMPLES[0], EXAMPLES[1]), EXAMPLES);
+  assert.throws(() => readPair(EXAMPLE, EXAMPLE), /same token/); assert.throws(() => readPair(EXAMPLE, ''), /second/); assert.throws(() => readPair('hello', EXAMPLE), /first/);
+  assert.deepEqual(readLink('#' + EXAMPLES.join('-')), EXAMPLES); assert.deepEqual(readLink('#' + EXAMPLE), [EXAMPLE]); assert.deepEqual(readLink('#x-y'), []);
 });

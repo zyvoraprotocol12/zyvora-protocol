@@ -24,7 +24,7 @@ async function run(raw) {
 function show(d) {
   const r = analyse(d), m = d.market, symbol = cleanText(d.symbol, 12) || 'TOKEN', name = cleanText(d.name, 32) || 'Unnamed token';
   current = { d, r, symbol, name };
-  $('r-symbol').textContent = '$' + symbol.replace(/^\$/, ''); $('r-name').textContent = name; $('r-mint').textContent = d.mint;
+  $('r-symbol').textContent = '$' + symbol.replace(/^\$/, ''); $('r-name').textContent = name; $('r-mint').textContent = d.mint; $('r-compare').href = '/compare/#' + d.mint;
   $('r-level').textContent = r.level; $('verdict').dataset.tone = r.tone;
   $('r-count').textContent = [r.bad && r.bad + (r.bad > 1 ? ' red flags' : ' red flag'), r.warn && r.warn + (r.warn > 1 ? ' cautions' : ' caution'), r.unknown && r.unknown + ' not checked'].filter(Boolean).join(' · ') || 'All checks passed';
   const facts = [['Price', usd(m?.price)], ['24h change', pct(m?.change24)], ['Token value', usd(m?.value)], ['24h volume', usd(m?.volume24)], ['Holders', d.holders?.count?.toLocaleString('en-US') || 'Unknown'], ['Main pool age', established(d) ? 'Not shown' : age(m?.firstPool, Date.now() / 1000)]];

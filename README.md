@@ -15,6 +15,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | Tool | What it does |
 | --- | --- |
 | [Token X-Ray](https://zyvoraprotocol.com/xray/) | Shows warning signs for a token: minting, freezing, top holders, liquidity and age |
+| [Token Compare](https://zyvoraprotocol.com/compare/) | Runs the X-Ray checks on two tokens and shows where they differ, without picking a winner |
 | [Same Name Check](https://zyvoraprotocol.com/same-name/) | Finds Solana tokens with the same or a similar name and lists their addresses |
 | [Send Check](https://zyvoraprotocol.com/send/) | Shows if an address is a wallet, a token contract or a program before you pay, and reads payment links |
 | [Link Map](https://zyvoraprotocol.com/map/) | Shows where a wallet's funds went and came from, and follows them from wallet to wallet |
@@ -38,7 +39,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | Vault notes and passphrases | Stay in your browser. Notes are saved there encrypted with AES-256-GCM |
 | Text and code you scan | Stays in your browser |
 | Chat messages | Encrypted in your browser. The server holds the encrypted copy and stops returning it after an hour |
-| Addresses and names you look up | Sent through our server to a public Solana RPC. Token X-Ray also uses GeckoTerminal, RugCheck and Jupiter. Same Name Check uses Jupiter, DexScreener and GeckoTerminal |
+| Addresses and names you look up | Sent through our server to a public Solana RPC. Token X-Ray and Token Compare also use GeckoTerminal, RugCheck and Jupiter. Same Name Check uses Jupiter, DexScreener and GeckoTerminal |
 | Your IP address | Seen by our hosting. The lookup providers see our server's address, not yours |
 
 You can check these in the code: [`crypto.js`](public/crypto.js), [`relay-v4.php`](public/relay-v4.php), [`api-v6.php`](public/api-v6.php) and [`xray/api.php`](public/xray/api.php). Read [SECURITY.md](SECURITY.md) for the known limits.
