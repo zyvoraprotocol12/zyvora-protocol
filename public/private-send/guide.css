@@ -1,0 +1,11 @@
+.g-ask{border:0;padding:0;margin:0}.g-ask+.g-ask{margin-top:22px}.g-ask legend{font-weight:750;font-size:18px;padding:0;margin-bottom:10px}.g-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.docs-page .g-options label{display:flex;gap:11px;align-items:flex-start;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-weight:700}.g-options label:has(:checked){border-color:var(--deep);background:#c4b5fd2e}.g-options label:has(:focus-visible){outline:3px solid #987bdc;outline-offset:2px}.g-options small{display:block;font-weight:500;color:var(--muted);margin-top:2px}.g-options input{flex:none;width:18px;height:18px;margin:3px 0 0;accent-color:var(--deep)}
+#report{--tone:#08775b;margin-top:20px}#report[data-fit=care],#report[data-fit=part],#report[data-fit=none]{--tone:#94590a}.dark #report{--tone:#7fe3bd}.dark #report[data-fit=care],.dark #report[data-fit=part],.dark #report[data-fit=none]{--tone:#ffcf7a}
+#title{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0;color:var(--tone)}#text{font-size:18px;max-width:760px;margin:8px 0 0}
+#alert{border:1.5px solid #b8293f;border-radius:12px;padding:14px 16px;margin:18px 0 0;font-weight:650}.dark #alert{border-color:#ff8b9d}
+.g-service{font-size:22px;margin:22px 0 0}.g-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.g-cols>div{border:1px solid var(--line);border-radius:12px;padding:16px 18px}.g-cols h4{margin:0;font-size:16px}.g-cols ul,.g-cols ol{margin:8px 0 0;padding-left:20px}.g-cols li{margin:6px 0}
+.g-go{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}#checked,#copy-status{font-size:14px;color:var(--muted);margin:10px 0 0}
+.g-table{width:100%;border-collapse:collapse;margin:14px 0 0}.g-table th,.g-table td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;background:none}.g-table thead th{font-size:14px;color:var(--muted);text-transform:none;letter-spacing:0}
+@media(max-width:640px){.g-cols{grid-template-columns:minmax(0,1fr)}.g-table th,.g-table td{font-size:14px;padding-right:8px}}
+.g-all{margin-top:20px}.g-all h2{font-size:26px;margin:0}
+.docs-page .x-intro .t-name{font-size:24px;font-weight:800}

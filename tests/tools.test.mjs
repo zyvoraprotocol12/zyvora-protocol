@@ -8,6 +8,7 @@ import { outdated } from '../tools/sri.mjs';
 import { linkMap, verdict } from '../public/map/links.js';
 import { group, verdict as nameVerdict, odd, oneOff, cleanQuery } from '../public/same-name/names.js';
 import { compare as compareTokens, readPair, readLink, EXAMPLES } from '../public/compare/compare.js';
+import { HIDE, PAYEE, SERVICES, advise, readLink as readGuide } from '../public/private-send/guide.js';
 import { readInput, compare } from '../public/send/link.js';
 import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
 import { newIdentity, prove, newChallenge, challengeExpiry, useChallenge, openChallenges, CHALLENGE_SECONDS } from '../public/identity-v1.js';
@@ -224,4 +225,12 @@ test('Token Compare reads two different addresses and shared links', () => {
   assert.deepEqual(readPair('https://solscan.io/token/' + EXAMPLES[0], EXAMPLES[1]), EXAMPLES);
   assert.throws(() => readPair(EXAMPLE, EXAMPLE), /same token/); assert.throws(() => readPair(EXAMPLE, ''), /second/); assert.throws(() => readPair('hello', EXAMPLE), /first/);
   assert.deepEqual(readLink('#' + EXAMPLES.join('-')), EXAMPLES); assert.deepEqual(readLink('#' + EXAMPLE), [EXAMPLE]); assert.deepEqual(readLink('#x-y'), []);
+});
+
+test('Private Send Guide answers every choice and is honest when nothing fits', () => {
+  for (const h of Object.keys(HIDE)) for (const p of Object.keys(PAYEE)) { const a = advise(h, p); assert.ok(a.text && SERVICES[a.service]); assert.deepEqual(readGuide('#' + h + '-' + p), { hide: h, payee: p }); }
+  assert.equal(advise('amount', 'any').fit, 'none'); assert.equal(advise('both', 'any').fit, 'part'); assert.equal(advise('link', 'any').service, 'send');
+  for (const s of Object.values(SERVICES)) { assert.match(s.url, /^https:\/\/www\.(solflare|umbraprivacy)\.com\//); assert.ok(s.hidden.length && s.visible.length && s.know.length); }
+  assert.match(SERVICES.umbra.alert, /V1 pool/); assert.doesNotMatch(JSON.stringify(SERVICES), /anonymous|untraceable|guarantee/i);
+  assert.equal(advise('x', 'any'), null); assert.equal(advise('constructor', 'any')?.service ?? null, null); assert.equal(readGuide('#a-b'), null); assert.equal(readGuide('#link-any-x'), null);
 });

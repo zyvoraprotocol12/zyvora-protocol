@@ -14,6 +14,7 @@ Never send a seed phrase, private key or passphrase. We will never ask for one.
 - **Identity proofs** use our own Schnorr implementation over the 2048-bit RFC 3526 group. It has not been independently audited, and JavaScript big integers do not run in constant time. Do not rely on it alone to protect money or prove a legal identity.
 - **Same Name Check** joins search results from Jupiter, DexScreener and GeckoTerminal. The list is not complete, and it does not decide which token is the real one.
 - **Token Compare** uses the same rules and data as Token X-Ray. It shows differences and does not say which token is safer.
+- **Private Send Guide** only explains outside services and links to them. We have not audited them, and our notes can go out of date. Each note shows the date it was checked.
 - **Send Check** says what kind of account an address is. It cannot tell who owns it, and a normal wallet can still belong to a scammer.
 - **The MCP Server** returns names and other text written by strangers. An AI agent could mistake that text for instructions. Hidden characters are removed and answers carry a warning, but agents should not act on this text.
 - **Link Map** reads the newest transactions of a wallet, not all of them. It skips trades and apps, cannot tell who owns a wallet, and can miss links.
