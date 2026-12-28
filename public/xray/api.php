@@ -10,6 +10,7 @@ const MARKET_URL = 'https://api.geckoterminal.com/api/v2/networks/solana/tokens/
 const RUGCHECK_URL = 'https://api.rugcheck.xyz/v1/tokens/';
 const JUPITER_URL = 'https://lite-api.jup.ag/tokens/v2/search?query=';
 require __DIR__ . '/holders.php';
+require __DIR__ . '/pools.php';
 const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 function reply(int $status, array $body): void { http_response_code($status); echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); exit; }
@@ -82,14 +83,12 @@ $out = ['mint' => $mint, 'at' => time(), 'name' => $name, 'symbol' => $symbol, '
     'mintAuthority' => $i['mintAuthority'] ?? null, 'freezeAuthority' => $i['freezeAuthority'] ?? null, 'extensions' => $ext, 'feeBps' => $fee, 'market' => null, 'holders' => null];
 $m = $res['market']['data']['attributes'] ?? null;
 if (is_array($m) && ($m['address'] ?? '') === $mint) {
-    $out['name'] = $m['name'] ?? $name; $out['symbol'] = $m['symbol'] ?? $symbol; $best = null; $first = null;
-    foreach ($res['market']['included'] ?? [] as $p) {
-        if (($p['type'] ?? '') !== 'pool') continue; $x = $p['attributes'] ?? [];
-        if ($best === null || (float)($x['reserve_in_usd'] ?? 0) > (float)($best['reserve_in_usd'] ?? 0)) $best = $x;
-        $t = strtotime((string)($x['pool_created_at'] ?? '')); if ($t && ($first === null || $t < $first)) $first = $t;
-    }
+    $out['name'] = $m['name'] ?? $name; $out['symbol'] = $m['symbol'] ?? $symbol; $cap = $num($m['market_cap_usd'] ?? null); $all = $num($m['fdv_usd'] ?? null);
+    ['best' => $best, 'first' => $first, 'any' => $any] = mainPool(is_array($res['market']['included'] ?? null) ? $res['market']['included'] : [], $mint, $all);
+    // A market value above the value of every token on Solana counts other blockchains too, so the Solana figure is used.
+    $value = $cap !== null && $all !== null && $cap > $all * 1.05 ? $all : ($cap ?? $all);
     $lp = $m['launchpad_details'] ?? null;
-    $out['market'] = ['price' => $num($m['price_usd'] ?? null), 'value' => $num($m['market_cap_usd'] ?? null) ?? $num($m['fdv_usd'] ?? null), 'volume24' => $num($m['volume_usd']['h24'] ?? null), 'liquidity' => $num($best['reserve_in_usd'] ?? null), 'change24' => $num($best['price_change_percentage']['h24'] ?? null), 'firstPool' => $first, 'pools' => $best !== null,
+    $out['market'] = ['price' => $num($m['price_usd'] ?? null), 'value' => $value, 'volume24' => $num($m['volume_usd']['h24'] ?? null), 'liquidity' => $num($best['reserve_in_usd'] ?? null), 'change24' => $num($best['price_change_percentage']['h24'] ?? null), 'firstPool' => $first, 'pools' => $any,
         'curve' => is_array($lp) && ($lp['completed'] ?? null) === false ? $num($lp['graduation_percentage'] ?? null) : null];
 }
 $hd = $res['info']['data']['attributes']['holders'] ?? null;

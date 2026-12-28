@@ -234,3 +234,11 @@ test('Private Send Guide answers every choice and is honest when nothing fits', 
   assert.match(SERVICES.umbra.alert, /V1 pool/); assert.doesNotMatch(JSON.stringify(SERVICES), /anonymous|untraceable|guarantee/i);
   assert.equal(advise('x', 'any'), null); assert.equal(advise('constructor', 'any')?.service ?? null, null); assert.equal(readGuide('#a-b'), null); assert.equal(readGuide('#link-any-x'), null);
 });
+
+test('Token X-Ray ignores pools with made-up liquidity', () => {
+  const S = 'So11111111111111111111111111111111111111112', pool = (other, usd, date = '2025-01-01T00:00:00Z') => ({ type: 'pool', attributes: { reserve_in_usd: String(usd), pool_created_at: date }, relationships: { base_token: { data: { id: 'solana_' + EXAMPLE } }, quote_token: { data: { id: 'solana_' + other } } } });
+  const run = (list, value) => JSON.parse(spawnSync('php', ['-r', `require 'public/xray/pools.php'; $i=json_decode(stream_get_contents(STDIN),true); echo json_encode(mainPool($i[0],$i[1],$i[2]));`], { cwd: fileURLToPath(new URL('..', import.meta.url)), input: JSON.stringify([list, EXAMPLE, value]), encoding: 'utf8' }).stdout);
+  assert.equal(run([pool('FakeTokenWithAMadeUpPrice', 7e9), pool(S, 90000)], 1e6).best.reserve_in_usd, '90000');
+  const fake = run([pool('FakeTokenWithAMadeUpPrice', 7e9)], 1e6); assert.equal(fake.best, null); assert.equal(fake.any, true);
+  assert.equal(run([pool(S, 9e9)], 1e6).best, null); assert.equal(run([], 1).any, false);
+});
