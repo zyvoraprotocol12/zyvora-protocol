@@ -20,6 +20,8 @@ main button:disabled{cursor:not-allowed;box-shadow:none}
 .hero-actions.zyv-home-cta{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap}
 .hero-actions.zyv-home-cta>a{min-height:54px;min-width:175px;justify-content:space-between;gap:24px;padding:13px 19px;font-size:15px;border-radius:13px}
 .hero-actions.zyv-home-cta>a.secondary{min-width:206px}
+.hero-actions.zyv-home-cta>a{text-align:left}
+@media(min-width:1300px){.hero-actions.zyv-home-cta{display:grid;grid-template-columns:repeat(3,auto);justify-content:start}.hero-actions.zyv-home-cta>a,.hero-actions.zyv-home-cta>a.secondary{min-width:0;gap:16px;padding:13px 17px;white-space:nowrap}}
 .zyv-launch-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}
 .zyv-launch-tool{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 22px;border:1px solid var(--line);background:var(--surface);border-radius:17px;color:var(--ink);text-decoration:none;transition:background-color .16s,border-color .16s}
 .zyv-launch-tool:hover{border-color:#b4a3e4;background:color-mix(in srgb,var(--surface),#c4b5fd 8%)}
@@ -35,10 +37,10 @@ body>header.zyv-site-header.top nav.zyv-site-nav{display:none;position:absolute;
 body>header.zyv-site-header.top nav.zyv-site-nav.open{display:flex;flex-wrap:wrap;justify-content:stretch}
 body>header.zyv-site-header.top nav.zyv-site-nav a{flex:1;min-width:80px;padding:8px 10px}
 .zyv-site-header .zyv-header-actions button{font-size:13px}
-.hero-actions.zyv-home-cta>a,.hero-actions.zyv-home-cta>a.secondary{min-width:0;flex:1;white-space:nowrap;padding:12px 14px;font-size:14px;gap:8px}
+.hero-actions.zyv-home-cta>a,.hero-actions.zyv-home-cta>a.secondary{min-width:0;flex:1 1 calc(50% - 6px);white-space:nowrap;padding:12px 14px;font-size:14px;gap:8px}
 .zyv-launch-tools{grid-template-columns:1fr}
 }
-@media(max-width:420px){.hero-actions.zyv-home-cta>a,.hero-actions.zyv-home-cta>a.secondary{flex:1 1 100%;width:100%}.zyv-site-header.top .top-actions .compact{padding:8px;font-size:11px}.zyv-site-header.top .top-actions{gap:5px}}
+@media(max-width:420px){.hero-actions.zyv-home-cta>a,.hero-actions.zyv-home-cta>a.secondary{white-space:normal;padding:10px 12px;font-size:13px}.zyv-site-header.top .top-actions .compact{padding:8px;font-size:11px}.zyv-site-header.top .top-actions{gap:5px}}
 @media(prefers-reduced-motion:reduce){.zyv-site-header *,main .primary,main .secondary,main .button,main button,.zyv-launch-tool{transition:none!important}}
 /* Expanded navigation — six taskbar destinations */
 .zyv-site-header .zyv-site-nav a{padding:9px 11px;font-size:13px}
