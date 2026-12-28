@@ -119,7 +119,7 @@ function transactionData(string $value): ?array {
         $statusOk=true;
     } catch (RuntimeException $e) { $status=null; }
     try {
-        $tx=rpc('getTransaction',[$value,['commitment'=>'confirmed','encoding'=>'jsonParsed','maxSupportedTransactionVersion'=>0]]);
+        $tx=rpc('getTransaction',[$value,['commitment'=>'confirmed','encoding'=>'jsonParsed','maxSupportedTransactionVersion'=>1]]);
         if ($tx!==null&&(!is_array($tx)||!isset($tx['slot']))) throw new RuntimeException('Invalid transaction details.');
         $detailsOk=true;
     } catch (RuntimeException $e) { $tx=null; }

@@ -9,6 +9,7 @@ import { linkMap, verdict } from '../public/map/links.js';
 import { group, verdict as nameVerdict, odd, oneOff, cleanQuery } from '../public/same-name/names.js';
 import { compare as compareTokens, readPair, readLink, EXAMPLES } from '../public/compare/compare.js';
 import { HIDE, PAYEE, SERVICES, advise, readLink as readGuide } from '../public/private-send/guide.js';
+import { check, readPair as readWallets, sharedTokens } from '../public/wallet-link/link.js';
 import { readInput, compare } from '../public/send/link.js';
 import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
 import { newIdentity, prove, newChallenge, challengeExpiry, useChallenge, openChallenges, CHALLENGE_SECONDS } from '../public/identity-v1.js';
@@ -241,4 +242,28 @@ test('Token X-Ray ignores pools with made-up liquidity', () => {
   assert.equal(run([pool('FakeTokenWithAMadeUpPrice', 7e9), pool(S, 90000)], 1e6).best.reserve_in_usd, '90000');
   const fake = run([pool('FakeTokenWithAMadeUpPrice', 7e9)], 1e6); assert.equal(fake.best, null); assert.equal(fake.any, true);
   assert.equal(run([pool(S, 9e9)], 1e6).best, null); assert.equal(run([], 1).any, false);
+});
+
+test('Wallet Link Check tells a real link from a hint and from spam', () => {
+  const [A, B, X, F, G] = ['A', 'B', 'X', 'F', 'G'].map(c => c.repeat(40)), t = (from, to, more = {}) => ({ from, to, asset: 'SOL', amount: 1, dust: false, bulk: false, time: 5, tx: from[0] + to[0], ...more });
+  const w = (address, moves = [], more = {}) => ({ address, moves, first: null, firstChecked: true, read: 5, asked: 5, seen: 5, complete: true, signed: [], ...more }), key = (a, b, ...h) => check(a, b, ...h).key, status = c => c.rows.map(r => r.status);
+  assert.equal(key(w(A, [t(A, B)]), w(B, [t(A, B)])), 'linked'); assert.match(check(w(A, [t(A, B)]), w(B, [t(A, B)])).rows[0].text, /Found 1 transfer .*first wallet to second/);
+  assert.equal(key(w(A), w(B, [], { first: A })), 'linked'); assert.equal(key(w(A, [], { signed: [{ tx: 's', time: 1 }] }), w(B)), 'linked');
+  assert.equal(key(w(A, [t(B, A, { dust: true })]), w(B)), 'possible'); assert.equal(key(w(A, [t(B, A, { dust: true }), t(A, B, { dust: true })]), w(B)), 'linked');
+  const same = check(w(A, [], { first: F }), w(B, [], { first: F })); assert.equal(same.key, 'possible'); assert.deepEqual(same.rows[2].wallets, [F]); assert.equal(same.rows[3].status, 'none');
+  assert.deepEqual(check(w(A, [t(A, X)]), w(B, [t(X, B)])).rows[3].wallets, [X]); assert.equal(key(w(A, [t(X, A, { bulk: true })]), w(B, [t(X, B, { bulk: true })])), 'none');
+  const none = check(w(A, [], { first: F }), w(B, [], { first: G }), [], []); assert.equal(none.key, 'none'); assert.deepEqual(status(none), Array(5).fill('none')); assert.match(none.text, /can still exist/);
+  assert.equal(key(w(A, [], { reading: true }), w(B)), 'reading'); assert.equal(key(w(A, [], { read: 2 }), w(B)), 'partial'); assert.equal(key(w(A, [], { both: null }), w(B)), 'partial');
+  const held = m => [{ mint: m, amount: '5' }], hint = check(w(A), w(B), held(X), held(X)); assert.equal(hint.key, 'none'); assert.equal(hint.rows[4].status, 'info');
+  assert.deepEqual(sharedTokens(held(EXAMPLES[0]), held(EXAMPLES[0])), []); assert.equal(sharedTokens(null, []), null); assert.deepEqual(sharedTokens([{ mint: X, amount: '0' }], held(X)), []);
+  assert.throws(() => readWallets(EXAMPLE, EXAMPLE), /same wallet/); assert.throws(() => readWallets(EXAMPLE, ''), /second/);
+});
+
+test('Wallet Link Check finds transactions that both wallets signed', () => {
+  const run = (keys, err = null) => spawnSync('php', ['-r', `require 'public/map/flow.php'; echo json_encode(bothSigned(json_decode(stream_get_contents(STDIN),true),'A','B'));`], { cwd: fileURLToPath(new URL('..', import.meta.url)), input: JSON.stringify({ meta: { err }, transaction: { message: { accountKeys: keys.map(([pubkey, signer]) => ({ pubkey, signer })) } } }), encoding: 'utf8' }).stdout;
+  assert.equal(run([['A', true], ['B', true]]), 'true'); assert.equal(run([['A', true], ['B', false]]), 'false'); assert.equal(run([['A', true], ['B', true]], { x: 1 }), 'false');
+});
+
+test('every transaction lookup accepts Solana v1 transactions', () => {
+  for (const f of ['api-v6.php', 'map/api.php']) { const found = [...readFileSync(new URL('../public/' + f, import.meta.url), 'utf8').matchAll(/maxSupportedTransactionVersion'\s*=>\s*(\d+)/g)].map(m => m[1]); assert.deepEqual(found, ['1'], f); }
 });

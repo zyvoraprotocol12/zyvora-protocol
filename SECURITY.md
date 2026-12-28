@@ -18,6 +18,7 @@ Never send a seed phrase, private key or passphrase. We will never ask for one.
 - **Send Check** says what kind of account an address is. It cannot tell who owns it, and a normal wallet can still belong to a scammer.
 - **The MCP Server** returns names and other text written by strangers. An AI agent could mistake that text for instructions. Hidden characters are removed and answers carry a warning, but agents should not act on this text.
 - **Link Map** reads the newest transactions of a wallet, not all of them. It skips trades and apps, cannot tell who owns a wallet, and can miss links.
+- **Wallet Link Check** uses the Link Map rules and also searches the newest 1,000 transactions of each wallet for ones that name both. It can miss links, and a link does not prove that one person owns both wallets. The RPC provider can see that both addresses were looked up together.
 - **Messaging** has no forward secrecy. Anyone who gets the invite can read the messages the room still holds. The server can see IP addresses, timing and message sizes.
 - **Browser encryption** depends on the code the site serves. Someone who controls the server could change that code. The pages use a strict Content Security Policy and integrity hashes (SRI) on scripts, which help against altered script files but not against someone who can change the pages too.
 - **Rate limits** store a hashed client code for a short time. Someone with access to the server could work out the IP address behind a code.

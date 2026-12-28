@@ -38,6 +38,12 @@ function walletMoves(array $tx, string $me): array {
     foreach ($all as $m) if (is_string($m['from']) && is_string($m['to']) && $m['from'] !== $m['to'] && ($m['from'] === $me || $m['to'] === $me)) $moves[] = $m + ['bulk' => count($to) >= 5];
     return ['kind' => 'transfer', 'moves' => $moves];
 }
+/** True when both wallets signed this transaction. */
+function bothSigned(array $tx, string $a, string $b): bool {
+    if (($tx['meta']['err'] ?? null) !== null) return false; $signers = [];
+    foreach ((array)($tx['transaction']['message']['accountKeys'] ?? []) as $k) if (is_array($k) && ($k['signer'] ?? false) === true) $signers[] = $k['pubkey'] ?? '';
+    return in_array($a, $signers, true) && in_array($b, $signers, true);
+}
 /** The wallet that sent the first SOL, read from the oldest transaction. */
 function firstFunder(array $tx, string $me): ?string {
     if (($tx['meta']['err'] ?? null) !== null) return null;

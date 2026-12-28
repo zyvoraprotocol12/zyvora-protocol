@@ -20,6 +20,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | [Send Check](https://zyvoraprotocol.com/send/) | Shows if an address is a wallet, a token contract or a program before you pay, and reads payment links |
 | [Private Send Guide](https://zyvoraprotocol.com/private-send/) | Explains which outside services hide the amount or the link between wallets, and what stays public |
 | [Link Map](https://zyvoraprotocol.com/map/) | Shows where a wallet's funds went and came from, and follows them from wallet to wallet |
+| [Wallet Link Check](https://zyvoraprotocol.com/wallet-link/) | Checks if public data connects two wallets: transfers, shared signatures, first funder, and wallets and tokens in common |
 | [Wallet Privacy Scanner](https://zyvoraprotocol.com/#wallet-scan) | Gives a wallet a privacy score out of 100 and a card to share |
 | [Transaction Verifier](https://zyvoraprotocol.com/#transaction-verifier) | Checks if a payment went through and what moved |
 | [Encrypted Vault](https://zyvoraprotocol.com/#vault) | Keeps encrypted notes on your device |

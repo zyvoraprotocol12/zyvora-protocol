@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Link Map. Read-only. Looks up public transfers of one wallet. The address is not logged, cached or stored.
+// Link Map and Wallet Link Check. Read-only. Looks up public transfers of one wallet. Addresses are not logged, cached or stored.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
@@ -15,13 +15,15 @@ define('RPC_URL', OWN_RPC ? $own : PUBLIC_RPC);
 define('PER_WINDOW', OWN_RPC ? 4 : 9); define('WINDOW', OWN_RPC ? 1.05 : 10.6);
 // The first answer reads only a few transactions so it is quick. The page then asks for the rest, which leaves room for other maps.
 define('FIRST', OWN_RPC ? 14 : 6); define('REST_LIMIT', OWN_RPC ? 4 : 6);
-define('NEWEST', OWN_RPC ? 60 : 20); define('OLDEST', 4);
+define('NEWEST', OWN_RPC ? 60 : 20); define('OLDEST', 4); define('BOTH', 8);
 function reply(int $status, array $body): void { http_response_code($status); echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); exit; }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { header('Allow: POST'); reply(405, ['error' => 'Use POST.']); }
 if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) reply(415, ['error' => 'JSON request body required.']);
-$input = json_decode((string)file_get_contents('php://input', false, null, 0, 1024), true);
+$input = json_decode((string)file_get_contents('php://input', false, null, 0, 2048), true);
 $address = is_array($input) ? ($input['address'] ?? '') : '';
 $more = is_array($input) ? ($input['more'] ?? null) : null;
+// Wallet Link Check also sends the second wallet, so transactions that name both wallets are read first.
+$with = is_array($input) ? ($input['with'] ?? null) : null;
 function base58Valid(string $s): bool {
     if (!preg_match('/^[1-9A-HJ-NP-Za-km-z]{32,44}$/D', $s)) return false;
     $abc = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'; $bytes = [];
@@ -33,6 +35,7 @@ function base58Valid(string $s): bool {
     return strlen($s) - strlen(ltrim($s, '1')) + count($bytes) === 32;
 }
 if (!is_string($address) || !base58Valid($address)) reply(400, ['error' => 'Enter a valid Solana wallet address.']);
+if ($with !== null && (!is_string($with) || !base58Valid($with) || $with === $address)) reply(400, ['error' => 'Enter two different Solana wallet addresses.']);
 if ($more !== null && (!is_array($more) || !$more || count($more) > 8 || array_filter($more, static fn($s) => !is_string($s) || !preg_match('/^[1-9A-HJ-NP-Za-km-z]{64,90}$/D', $s)))) reply(400, ['error' => 'Invalid transaction list.']);
 function throttle(string $path, int $all, int $each): void {
     $f = @fopen($path, 'c+');
@@ -42,7 +45,7 @@ function throttle(string $path, int $all, int $each): void {
     if (!is_array($s) || ($s['minute'] ?? null) !== $minute) $s = ['minute' => $minute, 'total' => 0, 'clients' => []];
     // One-way client code that changes every minute.
     $client = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? 'unknown') . '|' . $minute);
-    if ($s['total'] >= $all || ($s['clients'][$client] ?? 0) >= $each) { flock($f, LOCK_UN); header('Retry-After: 60'); reply(429, ['error' => 'Too many maps right now. Please try again in one minute.']); }
+    if ($s['total'] >= $all || ($s['clients'][$client] ?? 0) >= $each) { flock($f, LOCK_UN); header('Retry-After: 60'); reply(429, ['error' => 'Too many checks right now. Please try again in one minute.']); }
     $s['total']++; $s['clients'][$client] = ($s['clients'][$client] ?? 0) + 1;
     rewind($f); ftruncate($f, 0); fwrite($f, json_encode($s)); fflush($f); flock($f, LOCK_UN); fclose($f);
 }
@@ -74,24 +77,25 @@ function readTx(array $list, int $limit, float $seconds, float $some): array {
     $todo = array_fill_keys($list, 0); $tx = []; $start = microtime(true);
     while ($todo && ($t = microtime(true) - $start) < ($tx ? $seconds : $some)) {
         if (!($n = slots(count($todo), $limit))) { usleep(200000); continue; }
-        $part = []; foreach (array_slice(array_keys($todo), 0, $n) as $s) $part[$s] = ['getTransaction', [(string)$s, ['commitment' => 'confirmed', 'encoding' => 'jsonParsed', 'maxSupportedTransactionVersion' => 0]]];
+        $part = []; foreach (array_slice(array_keys($todo), 0, $n) as $s) $part[$s] = ['getTransaction', [(string)$s, ['commitment' => 'confirmed', 'encoding' => 'jsonParsed', 'maxSupportedTransactionVersion' => 1]]];
         foreach (rpcMany($part) as $s => $v) { $k = $todo[$s] + 1; unset($todo[$s]); if (is_array($v['value'] ?? null)) $tx[$s] = $v['value']; elseif ($k < 3) $todo[$s] = $k; }
     }
     return $tx;
 }
 /** What the page needs from the transactions that were read. $last is the oldest transaction of the wallet. */
-function result(array $tx, string $address, ?string $last): array {
-    $moves = []; $apps = 0;
-    foreach ($tx as $s => $v) { $w = walletMoves($v, $address); if ($w['kind'] === 'app') $apps++; foreach ($w['moves'] as $m) $moves[] = $m + ['time' => (int)($v['blockTime'] ?? 0), 'tx' => (string)$s]; }
-    return ['read' => count($tx), 'apps' => $apps, 'moves' => $moves, 'first' => isset($tx[$last]) ? firstFunder($tx[$last], $address) : null, 'firstChecked' => isset($tx[$last])];
+function result(array $tx, string $address, ?string $last, ?string $with): array {
+    $moves = []; $apps = 0; $signed = [];
+    foreach ($tx as $s => $v) { if ($with !== null && bothSigned($v, $address, $with)) $signed[] = ['tx' => (string)$s, 'time' => (int)($v['blockTime'] ?? 0)]; $w = walletMoves($v, $address); if ($w['kind'] === 'app') $apps++; foreach ($w['moves'] as $m) $moves[] = $m + ['time' => (int)($v['blockTime'] ?? 0), 'tx' => (string)$s]; }
+    return ['read' => count($tx), 'apps' => $apps, 'moves' => $moves, 'first' => isset($tx[$last]) ? firstFunder($tx[$last], $address) : null, 'firstChecked' => isset($tx[$last])] + ($with !== null ? ['signed' => $signed] : []);
 }
 if ($more !== null) {
     $last = is_string($input['last'] ?? null) ? $input['last'] : null; $more = array_values(array_unique($more)); $tx = readTx($more, REST_LIMIT, 12, 12);
-    reply(200, result($tx, $address, $last) + ['rest' => array_values(array_diff($more, array_map('strval', array_keys($tx))))]);
+    reply(200, result($tx, $address, $last, $with) + ['rest' => array_values(array_diff($more, array_map('strval', array_keys($tx))))]);
 }
 $down = 'The public Solana network did not answer. Please try again in a minute.';
 // The public network limits bursts, so a failed lookup is tried again after a pause.
 $start = ['account' => ['getAccountInfo', [$address, ['commitment' => 'confirmed', 'encoding' => 'jsonParsed']]], 'list' => ['getSignaturesForAddress', [$address, ['commitment' => 'confirmed', 'limit' => 1000]]]]; $r = [];
+if ($with !== null) $start['other'] = ['getSignaturesForAddress', [$with, ['commitment' => 'confirmed', 'limit' => 1000]]];
 for ($n = 0; $n < 4 && $start; $n++) {
     if ($n) usleep(1000000);
     foreach (rpcMany($start) as $k => $v) { $r[$k] = $v; if ($v !== null) unset($start[$k]); }
@@ -107,12 +111,15 @@ if (is_array($a) && ($a['owner'] ?? '') !== SYSTEM_PROGRAM) {
 if ($r['list'] === null || !is_array($r['list']['value'])) reply(502, ['error' => $down]);
 $sigs = $r['list']['value']; $complete = count($sigs) < 1000;
 $good = array_values(array_filter($sigs, static fn($s) => is_array($s) && is_string($s['signature'] ?? null) && ($s['err'] ?? null) === null));
-if (!$good) reply(200, ['address' => $address, 'at' => time(), 'seen' => count($good), 'complete' => $complete, 'asked' => 0, 'read' => 0, 'apps' => 0, 'moves' => [], 'first' => null, 'firstChecked' => false, 'rest' => [], 'last' => null]);
+if (!$good) reply(200, ['address' => $address, 'at' => time(), 'seen' => count($good), 'complete' => $complete, 'asked' => 0, 'read' => 0, 'apps' => 0, 'moves' => [], 'first' => null, 'firstChecked' => false, 'rest' => [], 'last' => null] + ($with !== null ? ['signed' => [], 'both' => []] : []));
 $pick = array_slice($good, 0, NEWEST); $old = $complete ? array_slice($good, max(NEWEST, count($good) - OLDEST)) : [];
 $last = $complete ? $good[count($good) - 1]['signature'] : null;
 $all = array_values(array_unique(array_column(array_merge($pick, $old), 'signature')));
 // The newest ones and the very first one matter most, so they are read first.
 if ($last !== null) $all = array_values(array_unique(array_merge(array_slice($all, 0, FIRST - 1), [$last], $all)));
+// Transactions that name both wallets come before everything else. Up to BOTH of them are read.
+$both = null;
+if ($with !== null && is_array($r['other']['value'] ?? null)) { $both = array_slice(array_values(array_intersect(array_column($good, 'signature'), array_column($r['other']['value'], 'signature'))), 0, BOTH); $all = array_values(array_unique(array_merge($both, $all))); }
 $tx = readTx(array_slice($all, 0, FIRST), PER_WINDOW, 3.2, 12);
 if (!$tx) reply(502, ['error' => $down]);
-reply(200, ['address' => $address, 'at' => time(), 'seen' => count($good), 'complete' => $complete, 'asked' => count($all), 'oldest' => count($old), 'last' => $last, 'step' => OWN_RPC ? 8 : 3] + result($tx, $address, $last) + ['rest' => array_values(array_diff($all, array_map('strval', array_keys($tx))))]);
+reply(200, ['address' => $address, 'at' => time(), 'seen' => count($good), 'complete' => $complete, 'asked' => count($all), 'oldest' => count($old), 'last' => $last, 'step' => OWN_RPC ? 8 : 3] + result($tx, $address, $last, $with) + ($with !== null ? ['both' => $both] : []) + ['rest' => array_values(array_diff($all, array_map('strval', array_keys($tx))))]);
