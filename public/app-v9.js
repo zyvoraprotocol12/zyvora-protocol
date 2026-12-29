@@ -24,7 +24,7 @@ const modules=[
 ];
 const UNAUDITED=['zk-identity','messaging','vault'];
 const tag=m=>m[0]==='zk-identity'?'<span class="tag experimental">Experimental · not audited</span>':UNAUDITED.includes(m[0])?'<span class="tag experimental">Not audited</span>':'';
-$('tool-grid').innerHTML=modules.map(m=>'<a href="#'+m[0]+'" class="tool"><div class="tool-top"><span class="tool-icon">'+m[2]+'</span>'+tag(m)+'</div><h4>'+m[1]+'</h4><p>'+m[3]+'</p><div class="tool-end">Open tool <span>↗</span></div></a>').join('');
+$('tool-grid').innerHTML=modules.map(m=>'<a href="#'+m[0]+'" class="tool"><div class="tool-top"><span class="tool-icon">'+m[2]+'</span></div><h4>'+m[1]+'</h4><p>'+m[3]+'</p><div class="tool-end">Open tool <span>↗</span></div></a>').join('');
 $('side-links').innerHTML='<a class="side-link" href="#dashboard"><span class="side-icon">▦</span> Overview</a>'+['On-chain','Privacy','Security','Developers'].map(g=>'<div class="side-group">'+g+'</div>'+modules.filter(m=>m[5]===g).map(m=>'<a class="side-link" href="#'+m[0]+'"><span class="side-icon">'+m[2]+'</span>'+m[1]+'</a>').join('')).join('');
 let connectedAddress='',selected='',generation=0,toastTimer;
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4500)}
