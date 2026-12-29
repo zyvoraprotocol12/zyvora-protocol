@@ -21,6 +21,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | [Private Send Guide](https://zyvoraprotocol.com/private-send/) | Explains which outside services hide the amount or the link between wallets, and what stays public |
 | [Link Map](https://zyvoraprotocol.com/map/) | Shows where a wallet's funds went and came from, and follows them from wallet to wallet |
 | [Wallet Link Check](https://zyvoraprotocol.com/wallet-link/) | Checks if public data connects two wallets: transfers, shared signatures, first funder, and wallets and tokens in common |
+| [Scam Help](https://zyvoraprotocol.com/scam-help/) | Gives the next steps after a scam, writes a report on your device and links to official reporting sites |
 | [Wallet Privacy Scanner](https://zyvoraprotocol.com/#wallet-scan) | Gives a wallet a privacy score out of 100 and a card to share |
 | [Transaction Verifier](https://zyvoraprotocol.com/#transaction-verifier) | Checks if a payment went through and what moved |
 | [Encrypted Vault](https://zyvoraprotocol.com/#vault) | Keeps encrypted notes on your device |
@@ -40,6 +41,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | --- | --- |
 | Vault notes and passphrases | Stay in your browser. Notes are saved there encrypted with AES-256-GCM |
 | Text and code you scan | Stays in your browser |
+| Details you type in Scam Help | Stay on the page. They are not sent or saved |
 | Chat messages | Encrypted in your browser. The server holds the encrypted copy and stops returning it after an hour |
 | Addresses and names you look up | Sent through our server to a public Solana RPC. Token X-Ray and Token Compare also use GeckoTerminal, RugCheck and Jupiter. Same Name Check uses Jupiter, DexScreener and GeckoTerminal |
 | Your IP address | Seen by our hosting. The lookup providers see our server's address, not yours |

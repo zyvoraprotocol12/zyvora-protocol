@@ -1,0 +1,11 @@
+/* Scam Help page. The option boxes come from the Private Send Guide styles, and colours come from the shared site variables. */
+.s-warn{border:1.5px solid #b8293f;padding:14px 18px;margin:0 0 20px;font-weight:600}.dark .s-warn{border-color:#ff8b9d}
+.card+.card{margin-top:20px}#result,#report{scroll-margin-top:96px}#title{font-size:clamp(24px,3.4vw,34px);line-height:1.15;margin:0}#steps{margin:16px 0 0;padding-left:24px}#steps li{margin:10px 0;padding-left:4px}#more{display:inline-block;margin-top:14px}#more[hidden]{display:none}
+.s-form h2,.s-where h2,#report h2{margin:0 0 6px;font-size:clamp(22px,2.6vw,28px)}.s-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}.s-wide{grid-column:1/-1}
+.docs-page .s-grid label,.docs-page .s-where label{display:block;margin:0 0 6px;font-weight:600}.s-grid small{display:block;margin-top:5px;color:var(--muted);font-size:13px}
+.s-grid input,.s-grid textarea,.s-where select{width:100%;box-sizing:border-box;font:inherit;padding:13px 14px;border:1px solid var(--edge,var(--line));border-radius:2px;background:var(--bg);color:var(--ink)}.s-grid textarea{min-height:92px;resize:vertical}.dark .s-grid input{color-scheme:dark}
+.s-grid input:focus-visible,.s-grid textarea:focus-visible,.s-where select:focus-visible{outline:3px solid #987bdc;outline-offset:2px}
+.s-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}#status,#saved{margin:12px 0 0;min-height:1.5em;color:var(--muted)}#status.bad{color:#b8293f;font-weight:600}.dark #status.bad{color:#ff8b9d}
+#out{white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0 0;padding:18px;border:1px solid var(--line);background:none;color:var(--ink);font:450 14px/1.6 var(--mono,monospace)}
+.s-where select{max-width:420px}#office{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}#office h3{margin:0;font-size:19px}#office p{margin:6px 0 14px}#office-host{overflow-wrap:anywhere}#checked{font-size:14px;color:var(--muted);margin:16px 0 0}
+@media(max-width:640px){.s-grid{grid-template-columns:minmax(0,1fr)}}

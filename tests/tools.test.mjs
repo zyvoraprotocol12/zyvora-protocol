@@ -10,6 +10,7 @@ import { group, verdict as nameVerdict, odd, oneOff, cleanQuery } from '../publi
 import { compare as compareTokens, readPair, readLink, EXAMPLES } from '../public/compare/compare.js';
 import { HIDE, PAYEE, SERVICES, advise, readLink as readGuide } from '../public/private-send/guide.js';
 import { check, readPair as readWallets, sharedTokens } from '../public/wallet-link/link.js';
+import { COUNTRIES, SITUATIONS, buildReport, findIds, looksSecret, readKind } from '../public/scam-help/help.js';
 import { readInput, compare } from '../public/send/link.js';
 import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
 import { newIdentity, prove, newChallenge, challengeExpiry, useChallenge, openChallenges, CHALLENGE_SECONDS } from '../public/identity-v1.js';
@@ -270,4 +271,22 @@ test('every transaction lookup accepts Solana v1 transactions', () => {
 
 test('the X-Ray page may load our own fonts and nothing else', () => {
   assert.match(readFileSync(new URL('../public/xray/.htaccess', import.meta.url), 'utf8'), /default-src 'none';.* font-src 'self';/);
+});
+
+test('Scam Help builds a report from links and refuses a recovery phrase', () => {
+  const tx = '5'.repeat(88), to = EXAMPLE, now = new Date('2026-12-29T00:00:00Z');
+  const r = buildReport({ kind: 'sent', txs: `https://solscan.io/tx/${tx}?x=1 ${tx}`, theirs: to, amount: '2 SOL', when: '2026-12-28 10:00', zone: 'UTC', story: 'They asked me to pay a fee and then they blocked me.' }, now);
+  for (const x of ['I sent funds to a scammer', tx, to, '2 SOL', '2026-12-28 10:00 (UTC)', '2026-12-29']) assert.ok(r.includes(x), x);
+  assert.equal(findIds(`${tx} ${tx}`).txs.length, 1);
+  assert.throws(() => buildReport({}), /at least one detail/);
+  assert.throws(() => buildReport({ txs: 'hello' }), /transaction/);
+  const phrase = 'abandon ability able about above absent absorb abstract absurd abuse access accident';
+  assert.ok(looksSecret(phrase) || looksSecret('legal winner thank year wave sausage worth useful legal winner thank yellow'));
+  assert.throws(() => buildReport({ story: 'my words: legal winner thank year wave sausage worth useful legal winner thank yellow' }), /recovery phrase/);
+  assert.ok(looksSecret('1. legal 2. winner 3. thank 4. year 5. wave 6. sausage 7. worth 8. useful 9. legal 10. winner 11. thank 12. yellow'));
+  assert.ok(!looksSecret('A person on Telegram said he could double my money if I sent him two SOL first, so I sent it and he blocked me.'));
+  assert.equal(readKind('#phrase'), 'phrase'); assert.equal(readKind('#constructor'), '');
+  for (const c of Object.values(COUNTRIES)) assert.ok(!c.url || c.url.startsWith('https://'));
+  const page = readFileSync(new URL('../public/scam-help/index.html', import.meta.url), 'utf8');
+  for (const k of Object.keys(SITUATIONS)) assert.ok(page.includes(`value="${k}"`)); for (const k of Object.keys(COUNTRIES)) assert.ok(page.includes(`<option value="${k}"`));
 });
