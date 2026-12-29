@@ -82,4 +82,4 @@ Always compare the full address, because anyone can create a token with the same
 
 ## License
 
-[Apache License 2.0](LICENSE). The QR code generator in [`qr-v1.js`](public/qr-v1.js) is by Kazuhiko Arase, under the MIT License. The ZYVORA name and logo are not covered by the license.
+[Apache License 2.0](LICENSE). The QR code generator in [`qr-v1.js`](public/qr-v1.js) is by Kazuhiko Arase, under the MIT License. The Geist and Geist Mono fonts in [`fonts/`](public/fonts) are by The Geist Project Authors, under the SIL Open Font License 1.1. The ZYVORA name and logo are not covered by the license.
