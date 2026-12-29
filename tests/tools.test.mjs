@@ -267,3 +267,7 @@ test('Wallet Link Check finds transactions that both wallets signed', () => {
 test('every transaction lookup accepts Solana v1 transactions', () => {
   for (const f of ['api-v6.php', 'map/api.php']) { const found = [...readFileSync(new URL('../public/' + f, import.meta.url), 'utf8').matchAll(/maxSupportedTransactionVersion'\s*=>\s*(\d+)/g)].map(m => m[1]); assert.deepEqual(found, ['1'], f); }
 });
+
+test('the X-Ray page may load our own fonts and nothing else', () => {
+  assert.match(readFileSync(new URL('../public/xray/.htaccess', import.meta.url), 'utf8'), /default-src 'none';.* font-src 'self';/);
+});
