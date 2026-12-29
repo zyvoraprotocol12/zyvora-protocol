@@ -68,9 +68,6 @@ $('example').onclick = () => { $('mint').value = EXAMPLE; run(EXAMPLE); };
 $('download').onclick = async () => { try { save(file(await card())); note('Card saved.'); } catch (e) { note(e.message); } };
 $('share').onclick = async () => { try { const f = file(await card()); if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: 'ZYVORA Token X-Ray' }); note(''); } else { save(f); note('Your browser cannot share directly, so the card was saved. Attach it to your post.'); } } catch (e) { note(e.name === 'AbortError' ? '' : 'Sharing did not work. Use Save card instead.'); } };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText('https://zyvoraprotocol.com/xray/#' + current.d.mint); note('Link copied.'); } catch { note('Copy did not work. Copy the address from your browser instead.'); } };
-function theme(d) { document.documentElement.classList.toggle('dark', d); $('theme').textContent = d ? 'Light theme' : 'Dark theme'; $('theme').setAttribute('aria-pressed', String(d)); }
-try { theme(localStorage.getItem('zyvora-theme') === 'dark'); } catch {}
-$('theme').onclick = () => { const d = !document.documentElement.classList.contains('dark'); theme(d); try { localStorage.setItem('zyvora-theme', d ? 'dark' : 'light'); } catch {} };
 // A shared link only fills the box. Nothing is looked up until the visitor presses the button.
 const fill = () => { const h = location.hash.slice(1); if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(h) && h !== current?.d.mint) { $('mint').value = h; say('Address filled in from the link. Press Run X-Ray to check it.'); } };
 addEventListener('hashchange', fill); fill();

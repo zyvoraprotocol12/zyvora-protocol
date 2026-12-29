@@ -1,0 +1,16 @@
+/* One header for every page, the same as on the home page. */
+body>header.zyv-site-header.top{position:sticky;top:0;z-index:10;flex-wrap:nowrap;margin:0;box-sizing:border-box;backdrop-filter:blur(14px)}
+.top .wordmark{display:flex;align-items:center;gap:11px;font-size:19px;letter-spacing:.14em;line-height:1.05;white-space:nowrap;color:var(--ink);text-decoration:none}
+.top .word-sub{display:block;margin-top:6px;font-size:9px;letter-spacing:.35em}
+.top .mark{display:grid;place-items:center;flex-shrink:0;width:39px;height:39px;border-radius:11px;overflow:hidden}
+.top .mark img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.top .top-actions{display:flex;align-items:center;gap:14px}
+.top .top-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin:0;padding:9px 13px;font-size:12px;line-height:1.5;cursor:pointer}
+.top #theme-toggle{width:37px;height:37px;min-height:37px;padding:0;flex:0 0 37px}.top #theme-toggle span{font-size:22px;line-height:1;font-weight:550}
+.top #mobile-menu{display:none}
+#header-note{position:fixed;left:50%;bottom:24px;z-index:30;transform:translateX(-50%);width:max-content;max-width:min(440px,calc(100vw - 32px));padding:13px 18px;border:1px solid var(--deep);border-radius:2px;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}#header-note[hidden]{display:none}
+@media(min-width:1201px){.top .top-actions{gap:8px}}
+@media(max-width:760px){.top .wordmark{font-size:15px}.top .word-sub{font-size:8px}.top .mark{width:34px;height:34px}.top .top-actions{gap:8px}.top .top-actions button{padding:7px 8px}}
+@media(max-width:500px){.top .top-actions{gap:6px}.top #theme-toggle{width:34px;height:34px;min-height:34px;flex-basis:34px}.top #mobile-menu{width:34px;padding:0;flex:0 0 34px}.top .top-actions #wallet{display:block;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 8px;font-size:11px}.top .wordmark{gap:6px;font-size:12.5px}.top .word-sub{font-size:7px}.top .mark{width:29px;height:29px}}
+@media(max-width:350px){.top .top-actions{gap:4px}.top .top-actions #wallet{max-width:80px;padding:5px;font-size:10px}.top #theme-toggle,.top #mobile-menu{width:32px;flex-basis:32px}}
+@media(min-width:360px) and (max-width:500px){.top .top-actions #wallet{max-width:116px}}

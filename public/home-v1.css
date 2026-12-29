@@ -24,3 +24,4 @@
 @media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr);gap:34px}}
 @media(max-width:760px){.hero{padding-top:34px!important;gap:32px!important}.quick{margin-top:52px;padding:0 5vw}.quick-go{display:none}.quick-list a{padding:17px 0}.quick-links{flex-direction:column;gap:0;margin-bottom:40px}.token-ca-address{font-size:12px}}
 @media(max-width:360px){.hero-actions.zyv-home-cta{gap:18px}.hero-actions.zyv-home-cta>a{padding:0 14px;font-size:14px}}
+@media(min-width:360px) and (max-width:500px){.top .top-actions #wallet{max-width:116px}}
