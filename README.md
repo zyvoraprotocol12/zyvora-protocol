@@ -36,6 +36,8 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | [Developer API](https://zyvoraprotocol.com/#developer-api) | Adds a wallet privacy score to your app, or reads Solana data with one JSON request ([docs](https://zyvoraprotocol.com/api/)) |
 | [MCP Server](https://zyvoraprotocol.com/mcp/) | Gives AI agents five of these checks, read-only and without a key |
 
+The [Glossary](https://zyvoraprotocol.com/glossary/) explains the crypto words used on the site in plain language.
+
 ## What happens to your data
 
 | Data | Where it goes |

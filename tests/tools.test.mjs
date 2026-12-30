@@ -309,3 +309,10 @@ test('Payment Receipt tells a real payment from a failed, old or misdirected one
   assert.equal(receipt({ ...base, solChanges: [{ account: you, lamports: -5000 }] }, me).title, 'Nobody was paid');
   assert.match(readFileSync(new URL('../public/api-v6.php', import.meta.url), 'utf8'), /'account'=>\$keys/);
 });
+
+test('every Glossary word has its own link and points to a real page', () => {
+  const at = p => new URL('../public/' + p, import.meta.url), page = readFileSync(at('glossary/index.html'), 'utf8'), tools = readFileSync(at('tools/index.html'), 'utf8');
+  const ids = [...page.matchAll(/ id="([^"]+)"/g)].map(m => m[1]); assert.equal(new Set(ids).size, ids.length);
+  assert.equal([...page.matchAll(/<details class="faq-item" id="[a-z0-9-]+"><summary>/g)].length, Number(/id="count"[^>]*>(\d+) words/.exec(page)[1]));
+  for (const [, h] of page.matchAll(/<p>[^<]*<a href="([^"]+)"/g)) assert.ok(h.startsWith('/#') ? tools.includes(`href="${h}"`) : readFileSync(at(h.slice(1) + 'index.html')), h);
+});
