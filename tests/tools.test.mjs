@@ -11,6 +11,7 @@ import { compare as compareTokens, readPair, readLink, EXAMPLES } from '../publi
 import { HIDE, PAYEE, SERVICES, advise, readLink as readGuide } from '../public/private-send/guide.js';
 import { check, readPair as readWallets, sharedTokens } from '../public/wallet-link/link.js';
 import { COUNTRIES, SITUATIONS, buildReport, findIds, looksSecret, readKind } from '../public/scam-help/help.js';
+import { amount, movements, readHash, readSignature, readWallet, receipt, receiptLink } from '../public/receipt/receipt.js';
 import { readInput, compare } from '../public/send/link.js';
 import { encrypt, decrypt, verifyProof } from '../public/crypto.js';
 import { newIdentity, prove, newChallenge, challengeExpiry, useChallenge, openChallenges, CHALLENGE_SECONDS } from '../public/identity-v1.js';
@@ -289,4 +290,22 @@ test('Scam Help builds a report from links and refuses a recovery phrase', () =>
   for (const c of Object.values(COUNTRIES)) assert.ok(!c.url || c.url.startsWith('https://'));
   const page = readFileSync(new URL('../public/scam-help/index.html', import.meta.url), 'utf8');
   for (const k of Object.keys(SITUATIONS)) assert.ok(page.includes(`value="${k}"`)); for (const k of Object.keys(COUNTRIES)) assert.ok(page.includes(`<option value="${k}"`));
+});
+
+test('Payment Receipt tells a real payment from a failed, old or misdirected one', () => {
+  const sig = '5'.repeat(88), me = 'MeMe111111111111111111111111111111111111111', you = 'You1111111111111111111111111111111111111111', other = 'Zed1111111111111111111111111111111111111111', ata = 'Ata1111111111111111111111111111111111111111', USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const base = { detailsAvailable: true, confirmationStatus: 'finalized', blockTime: 1000, signers: [you], meta: { err: null, fee: 5000 }, solChanges: [{ account: you, lamports: -2000005000 }, { account: me, lamports: 2000000000 }], tokenChanges: [] };
+  assert.equal(readSignature(`https://solscan.io/tx/${sig}?cluster=mainnet`), sig); assert.equal(readSignature(receiptLink(sig)), sig); assert.equal(readHash('#' + sig), sig); assert.equal(readHash('#' + sig + '-' + me), '');
+  assert.throws(() => readSignature('https://solscan.io/account/' + me), /wallet address/); assert.throws(() => readSignature('paid 2 SOL'), /not a Solana/); assert.throws(() => readWallet('nope'), /does not look right/); assert.equal(readWallet(''), '');
+  const paid = receipt(base, me, 1060); assert.equal(paid.tone, 'ok'); assert.match(paid.text, /^2 SOL reached/); assert.equal(paid.notes.length, 0); assert.equal(amount(paid.sent[0]), '2 SOL');
+  assert.equal(receipt(base, '', 1060).tone, 'warn'); assert.equal(receipt(base, other, 1060).title, 'Your wallet was not paid'); assert.equal(receipt(base, you, 1060).tone, 'bad');
+  assert.match(receipt(base, me, 1000 + 5 * 86400).notes.join(), /5 days ago/);
+  assert.equal(receipt(null).tone, 'bad'); assert.equal(receipt({ ...base, meta: { err: {}, fee: 5000 } }, me).title, 'This payment failed'); assert.equal(receipt({ ...base, detailsAvailable: false }, me).tone, 'unknown'); assert.equal(receipt({ ...base, confirmationStatus: 'processed' }, me).tone, 'warn');
+  // The deposit for a new token account is not a SOL payment, and either address of the receiver is accepted.
+  const token = mint => ({ ...base, solChanges: [{ account: you, lamports: -2044280 }, { account: ata, lamports: 2039280 }], tokenChanges: [{ account: ata, owner: me, mint, decimals: 6, pre: '0', post: '1500000' }, { account: other, owner: you, mint, decimals: 6, pre: '9000000', post: '7500000' }] });
+  assert.deepEqual(movements(token(USDC)).filter(m => m.raw > 0n).map(amount), ['1.5 USDC']); assert.equal(receipt(token(USDC), me, 1060).tone, 'ok'); assert.equal(receipt(token(USDC), ata, 1060).tone, 'ok'); assert.equal(receipt(token(USDC), me, 1060).notes.length, 0);
+  assert.match(receipt(token(EXAMPLE.replace('B5', 'B6')), me, 1060).notes.join(), /do not recognise/);
+  assert.match(receipt({ ...base, solChanges: [{ account: you, lamports: -6000 }, { account: me, lamports: 1000 }] }, me, 1060).notes.join(), /very small/);
+  assert.equal(receipt({ ...base, solChanges: [{ account: you, lamports: -5000 }] }, me).title, 'Nobody was paid');
+  assert.match(readFileSync(new URL('../public/api-v6.php', import.meta.url), 'utf8'), /'account'=>\$keys/);
 });

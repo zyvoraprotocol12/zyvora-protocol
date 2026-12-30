@@ -151,7 +151,7 @@ function transactionData(string $value): ?array {
     $bal=[];
     foreach (['pre'=>'preTokenBalances','post'=>'postTokenBalances'] as $side=>$field) foreach ($meta[$field]??[] as $b) {
         $id=(string)($b['accountIndex']??'');
-        $bal[$id]=($bal[$id]??['owner'=>$b['owner']??null,'mint'=>$b['mint']??'','decimals'=>(int)($b['uiTokenAmount']['decimals']??0),'pre'=>'0','post'=>'0']);
+        $bal[$id]=($bal[$id]??['account'=>$keys[(int)($b['accountIndex']??-1)]['pubkey']??null,'owner'=>$b['owner']??null,'mint'=>$b['mint']??'','decimals'=>(int)($b['uiTokenAmount']['decimals']??0),'pre'=>'0','post'=>'0']);
         $bal[$id][$side]=(string)($b['uiTokenAmount']['amount']??'0');
     }
     foreach ($bal as $b) if ($b['pre']!==$b['post']) $out['tokenChanges'][]=$b;

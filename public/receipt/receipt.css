@@ -1,0 +1,3 @@
+#paid{margin-top:18px}#paid li>div{min-width:0;flex:1}#paid strong{font-size:20px;overflow-wrap:anywhere}.r-to a,.r-line a{font:13px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}.r-line{display:block}
+#notes{margin:18px 0 0;padding:14px 18px 14px 34px;border:1px solid var(--line);border-radius:3px}#notes li{margin:5px 0;color:var(--ink)}#facts-box{border-top:1px solid var(--line);padding-top:18px}#actions{margin-top:20px}#actions[hidden],#notes[hidden]{display:none}
+/* Payment Receipt has no picture to save on purpose. A picture can be edited, and the link reads Solana again every time it is opened. */
