@@ -23,6 +23,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | [Link Map](https://zyvoraprotocol.com/map/) | Shows where a wallet's funds went and came from, and follows them from wallet to wallet |
 | [Wallet Link Check](https://zyvoraprotocol.com/wallet-link/) | Checks if public data connects two wallets: transfers, shared signatures, first funder, and wallets and tokens in common |
 | [Approval Check](https://zyvoraprotocol.com/approvals/) | Shows which addresses can move tokens out of a wallet, how much they can take now and how to remove them |
+| [Rent Check](https://zyvoraprotocol.com/rent/) | Shows how much SOL is locked as deposits in the empty token accounts of a wallet and how to get it back |
 | [Scam Help](https://zyvoraprotocol.com/scam-help/) | Gives the next steps after a scam, writes a report on your device and links to official reporting sites |
 | [Wallet Privacy Scanner](https://zyvoraprotocol.com/#wallet-scan) | Gives a wallet a privacy score out of 100 and a card to share |
 | [Transaction Verifier](https://zyvoraprotocol.com/#transaction-verifier) | Checks if a payment went through and what moved |

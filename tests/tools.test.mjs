@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { outdated } from '../tools/sri.mjs';
+import { rentReport } from '../public/rent/rent.js';
 import { check as checkApprovals, readWallet as approvalWallet } from '../public/approvals/approvals.js';
 import { linkMap, verdict } from '../public/map/links.js';
 import { group, verdict as nameVerdict, odd, oneOff, cleanQuery } from '../public/same-name/names.js';
@@ -334,14 +335,29 @@ test('Approval Check separates live approvals, empty accounts and clean wallets'
 });
 
 test('the approvals lookup keeps only token accounts where someone else holds a right', () => {
-  const src = readFileSync(new URL('../public/api-v6.php', import.meta.url), 'utf8'), fn = /function approvalData[\s\S]*?\n}\n/.exec(src)[0];
+  const src = readFileSync(new URL('../public/api-v6.php', import.meta.url), 'utf8'), fn = ['tokenAccounts', 'approvalData', 'rentData'].map(n => new RegExp('function ' + n + '[\\s\\S]*?\\n}\\n').exec(src)[0]).join('');
   const php = `const TOKEN_PROGRAM='A';const TOKEN_2022='B';
 function account($v,$e,$s=null){return ['owner'=>'11111111111111111111111111111111','executable'=>false];}
 function rpc($m,$p){if($p[1]['programId']==='B'){if($p[0]==='big')throw new RuntimeException('too large');return ['value'=>[]];}
-$t=fn($k,$x)=>['pubkey'=>$k,'account'=>['data'=>['parsed'=>['info'=>$x+['mint'=>'M','tokenAmount'=>['amount'=>'9','decimals'=>2]]]]]];
+$t=fn($k,$x)=>['pubkey'=>$k,'account'=>['lamports'=>2039280,'data'=>['parsed'=>['info'=>$x+['mint'=>'M','tokenAmount'=>['amount'=>'9','decimals'=>2]]]]]];
 return ['value'=>[$t('clean',[]),$t('self',['closeAuthority'=>$p[0]]),$t('given',['delegate'=>'X','delegatedAmount'=>['amount'=>'7','decimals'=>2]])]];}
 ${fn} echo json_encode([approvalData('me'),approvalData('big')]);`;
   const run = spawnSync('php', ['-r', php], { encoding: 'utf8' }); assert.equal(run.status, 0, run.stderr);
   const [ok, big] = JSON.parse(run.stdout); assert.equal(ok.checked, 3); assert.equal(ok.complete, true); assert.equal(big.complete, false);
   assert.deepEqual(ok.accounts, [{ account: 'given', mint: 'M', amount: '9', decimals: 2, delegate: 'X', delegatedAmount: '7', closeAuthority: null }]);
+});
+
+test('Rent Check counts only deposits the owner can get back', () => {
+  const src = readFileSync(new URL('../public/api-v6.php', import.meta.url), 'utf8'), fn = ['tokenAccounts', 'rentData'].map(n => new RegExp('function ' + n + '[\\s\\S]*?\\n}\\n').exec(src)[0]).join('');
+  const php = `const TOKEN_PROGRAM='A';const TOKEN_2022='B';
+function account($v,$e,$s=null){return ['owner'=>'11111111111111111111111111111111','executable'=>false];}
+function rpc($m,$p){$t=fn($k,$l,$n,$x=[])=>['pubkey'=>$k,'account'=>['lamports'=>$l,'data'=>['parsed'=>['info'=>$x+['mint'=>'M','tokenAmount'=>['amount'=>$n,'decimals'=>2]]]]]];
+if($p[1]['programId']==='B')return ['value'=>[$t('fees',2100000,'0',['extensions'=>[['extension'=>'transferFeeAmount','state'=>['withheldAmount'=>5]]]]),$t('nofees',2100000,'0',['extensions'=>[['extension'=>'transferFeeAmount','state'=>['withheldAmount'=>0]]]])]];
+return ['value'=>[$t('empty',2039280,'0'),$t('used',2039280,'7'),$t('wsol',1002039280,'1000000000',['isNative'=>true]),$t('other',2039280,'0',['closeAuthority'=>'X']),$t('mine',2039280,'0',['closeAuthority'=>'me'])]];}
+${fn} echo json_encode(rentData('me'));`;
+  const run = spawnSync('php', ['-r', php], { encoding: 'utf8' }); assert.equal(run.status, 0, run.stderr); const d = JSON.parse(run.stdout);
+  assert.deepEqual([d.checked, d.empty, d.stuck, d.emptyLamports, d.usedLamports], [7, 3, 2, '6178560', '4078560']); assert.equal(d.accounts[0].account, 'nofees');
+  const r = rentReport(d); assert.equal(r.title, '0.00617856 SOL can come back'); assert.match(r.text, /3 empty token accounts/); assert.equal(r.notes.length, 1);
+  assert.equal(rentReport({ ...d, empty: 0, emptyLamports: '0', stuck: 0, accounts: [] }).title, 'Nothing to get back'); assert.equal(rentReport({ ...d, empty: 0, complete: false }).tone, 'unknown');
+  assert.equal(rentReport({ ...d, owner: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' }).facts.length, 0); assert.match(rentReport({ ...d, checked: 0, empty: 0, exists: false }).text, /pasted the right one/);
 });

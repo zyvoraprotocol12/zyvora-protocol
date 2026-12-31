@@ -33,8 +33,8 @@ $network=$input['network']??'mainnet';
 $value=$input['value']??'';
 if (!is_string($action)||!is_string($network)||!is_string($value)) reply(400,['error'=>'Invalid request parameters.']);
 if ($network!=='mainnet') reply(400,['error'=>'Unsupported Solana network.']);
-if ($action==='health') reply(200,['service'=>'ZYVORA Protocol API','version'=>'6.2.0','status'=>'ok','mode'=>'read-only','actions'=>['score','wallet','approvals','transaction','mint','program'],'networks'=>['mainnet'],'rpc'=>'Public Solana RPC; upstream availability is not guaranteed.']);
-if (!in_array($action,['score','wallet','approvals','transaction','program','mint'],true)) reply(404,['error'=>'Unknown API action.']);
+if ($action==='health') reply(200,['service'=>'ZYVORA Protocol API','version'=>'6.3.0','status'=>'ok','mode'=>'read-only','actions'=>['score','wallet','approvals','rent','transaction','mint','program'],'networks'=>['mainnet'],'rpc'=>'Public Solana RPC; upstream availability is not guaranteed.']);
+if (!in_array($action,['score','wallet','approvals','rent','transaction','program','mint'],true)) reply(404,['error'=>'Unknown API action.']);
 if (($input['consent']??false)!==true) reply(400,['error'=>'Explicit consent to public RPC lookup required.']);
 function base58Valid(string $s, int $len): bool {
     if (strlen($s)>100||!preg_match('/^[1-9A-HJ-NP-Za-km-z]+$/D',$s)) return false;
@@ -105,10 +105,9 @@ function walletData(string $value): array {
     return ['lamports'=>$a['lamports']??0,'exists'=>$a!==null,'owner'=>$a['owner']??null,'executable'=>$a['executable']??false,'tokens'=>$tokens,'tokenAccounts'=>$total,'tokensComplete'=>$complete,
         'signatures'=>array_map(static fn($s)=>['signature'=>$s['signature']??'','slot'=>$s['slot']??null,'err'=>$s['err']??null,'blockTime'=>$s['blockTime']??null,'confirmationStatus'=>$s['confirmationStatus']??null],$sigs)];
 }
-// Token accounts of a wallet where someone else holds a right. Accounts without one are only counted.
-function approvalData(string $value): array {
-    $a=account($value,'base64',['offset'=>0,'length'=>0]);
-    $checked=0;$loaded=0;$list=[];
+// Every token account of a wallet, from both token programs. $loaded counts the programs that answered in full.
+function tokenAccounts(string $value, int &$loaded): array {
+    $loaded=0;$all=[];
     foreach ([TOKEN_PROGRAM,TOKEN_2022] as $program) {
         try {
             $r=rpc('getTokenAccountsByOwner',[$value,['programId'=>$program],['commitment'=>'confirmed','encoding'=>'jsonParsed']]);
@@ -117,20 +116,43 @@ function approvalData(string $value): array {
             foreach ($r['value'] as $t) {
                 $i=$t['account']['data']['parsed']['info']??null;
                 if (!is_string($i['mint']??null)||!is_array($i['tokenAmount']??null)) { $bad=true; continue; }
-                $checked++;
-                $delegate=$i['delegate']??null;$close=$i['closeAuthority']??null;
-                if ($delegate===$value) $delegate=null;
-                if ($close===$value) $close=null;
-                if ($delegate===null&&$close===null) continue;
-                $list[]=['account'=>$t['pubkey']??'','mint'=>$i['mint'],'amount'=>(string)($i['tokenAmount']['amount']??'0'),'decimals'=>(int)($i['tokenAmount']['decimals']??0),
-                    'delegate'=>$delegate,'delegatedAmount'=>$delegate===null?'0':(string)($i['delegatedAmount']['amount']??'0'),'closeAuthority'=>$close];
+                $all[]=['account'=>$t['pubkey']??'','lamports'=>(int)($t['account']['lamports']??0),'info'=>$i];
             }
             if (!$bad) $loaded++;
         } catch (RuntimeException $e) {}
     }
-    if ($loaded===0&&$checked===0) throw new RuntimeException('Token accounts did not load. The wallet may be very large, or the public Solana RPC is busy. Try again shortly.');
+    if ($loaded===0&&!$all) throw new RuntimeException('Token accounts did not load. The wallet may be very large, or the public Solana RPC is busy. Try again shortly.');
+    return $all;
+}
+// Token accounts where someone else holds a right. Accounts without one are only counted.
+function approvalData(string $value): array {
+    $a=account($value,'base64',['offset'=>0,'length'=>0]);
+    $loaded=0;$all=tokenAccounts($value,$loaded);$list=[];
+    foreach ($all as $t) {
+        $i=$t['info'];$delegate=$i['delegate']??null;$close=$i['closeAuthority']??null;
+        if ($delegate===$value) $delegate=null;
+        if ($close===$value) $close=null;
+        if ($delegate===null&&$close===null) continue;
+        $list[]=['account'=>$t['account'],'mint'=>$i['mint'],'amount'=>(string)($i['tokenAmount']['amount']??'0'),'decimals'=>(int)($i['tokenAmount']['decimals']??0),
+            'delegate'=>$delegate,'delegatedAmount'=>$delegate===null?'0':(string)($i['delegatedAmount']['amount']??'0'),'closeAuthority'=>$close];
+    }
     usort($list,static fn($x,$y)=>($y['delegate']!==null&&$y['amount']!=='0')<=>($x['delegate']!==null&&$x['amount']!=='0'));
-    return ['exists'=>$a!==null,'owner'=>$a['owner']??null,'executable'=>$a['executable']??false,'checked'=>$checked,'complete'=>$loaded===2,'found'=>count($list),'accounts'=>array_slice($list,0,100)];
+    return ['exists'=>$a!==null,'owner'=>$a['owner']??null,'executable'=>$a['executable']??false,'checked'=>count($all),'complete'=>$loaded===2,'found'=>count($list),'accounts'=>array_slice($list,0,100)];
+}
+// SOL deposits in token accounts. An empty account can be closed by its owner unless someone else may close it or fees were withheld in it.
+function rentData(string $value): array {
+    $a=account($value,'base64',['offset'=>0,'length'=>0]);
+    $loaded=0;$all=tokenAccounts($value,$loaded);$list=[];$stuck=0;$empty=0;$used=0;
+    foreach ($all as $t) {
+        $i=$t['info'];
+        if (($i['tokenAmount']['amount']??null)!=='0') { $used+=$t['lamports']-(($i['isNative']??false)===true?(int)($i['tokenAmount']['amount']??0):0); continue; }
+        $withheld=false;
+        foreach (is_array($i['extensions']??null)?$i['extensions']:[] as $e) if (($e['extension']??'')==='transferFeeAmount'&&(string)($e['state']['withheldAmount']??'0')!=='0') $withheld=true;
+        if ($withheld||!in_array($i['closeAuthority']??$value,[$value],true)) { $stuck++; continue; }
+        $empty+=$t['lamports'];$list[]=['account'=>$t['account'],'mint'=>$i['mint'],'lamports'=>(string)$t['lamports']];
+    }
+    usort($list,static fn($x,$y)=>(int)$y['lamports']<=>(int)$x['lamports']);
+    return ['exists'=>$a!==null,'owner'=>$a['owner']??null,'executable'=>$a['executable']??false,'checked'=>count($all),'complete'=>$loaded===2,'empty'=>count($list),'stuck'=>$stuck,'emptyLamports'=>(string)$empty,'usedLamports'=>(string)$used,'accounts'=>array_slice($list,0,50)];
 }
 function scoreOf(string $value): array {
     require_once __DIR__.'/score-v1.php';
@@ -227,6 +249,6 @@ function programData(string $value): ?array {
     return $d;
 }
 try {
-    $data=match($action){'score'=>scoreOf($value),'wallet'=>walletData($value),'approvals'=>approvalData($value),'transaction'=>transactionData($value),'mint'=>mintData($value),'program'=>programData($value)};
+    $data=match($action){'score'=>scoreOf($value),'wallet'=>walletData($value),'approvals'=>approvalData($value),'rent'=>rentData($value),'transaction'=>transactionData($value),'mint'=>mintData($value),'program'=>programData($value)};
 } catch (RuntimeException $e) { reply(502,['error'=>$e->getMessage()]); }
 reply(200,['service'=>'ZYVORA','network'=>$network,'action'=>$action,'commitment'=>$action==='transaction'?($data['confirmationStatus']??'unknown'):'confirmed','data'=>$data]);
