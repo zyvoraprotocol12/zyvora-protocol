@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { outdated } from '../tools/sri.mjs';
+import { check as checkApprovals, readWallet as approvalWallet } from '../public/approvals/approvals.js';
 import { linkMap, verdict } from '../public/map/links.js';
 import { group, verdict as nameVerdict, odd, oneOff, cleanQuery } from '../public/same-name/names.js';
 import { compare as compareTokens, readPair, readLink, EXAMPLES } from '../public/compare/compare.js';
@@ -315,4 +316,32 @@ test('every Glossary word has its own link and points to a real page', () => {
   const ids = [...page.matchAll(/ id="([^"]+)"/g)].map(m => m[1]); assert.equal(new Set(ids).size, ids.length);
   assert.equal([...page.matchAll(/<details class="faq-item" id="[a-z0-9-]+"><summary>/g)].length, Number(/id="count"[^>]*>(\d+) words/.exec(page)[1]));
   for (const [, h] of page.matchAll(/<p>[^<]*<a href="([^"]+)"/g)) assert.ok(h.startsWith('/#') ? tools.includes(`href="${h}"`) : readFileSync(at(h.slice(1) + 'index.html')), h);
+});
+
+test('Approval Check separates live approvals, empty accounts and clean wallets', () => {
+  const sys = '1'.repeat(32), bad = 'Zed1111111111111111111111111111111111111111', mint = EXAMPLE, wsol = 'So11111111111111111111111111111111111111112';
+  const d = (accounts = [], x = {}) => ({ exists: true, owner: sys, executable: false, checked: 5, complete: true, found: accounts.length, accounts, ...x });
+  const a = x => ({ account: 'Ata1111111111111111111111111111111111111111', mint, amount: '5000000', decimals: 6, delegate: bad, delegatedAmount: '2000000', closeAuthority: null, ...x });
+  assert.equal(checkApprovals(d()).tone, 'ok'); assert.match(checkApprovals(d()).text, /5 token accounts/);
+  const live = checkApprovals(d([a()])); assert.equal(live.tone, 'bad'); assert.equal(live.list[0].title, 'Can move up to 2 $ZYV'); assert.match(live.list[0].text, /holds 5 now, so 2 can/);
+  const any = checkApprovals(d([a({ delegatedAmount: '18446744073709551615' })])).list[0]; assert.match(any.title, /any amount/); assert.match(any.text, /all of it/);
+  const empty = checkApprovals(d([a({ amount: '0' })])); assert.equal(empty.tone, 'warn'); assert.match(empty.list[0].text, /add later/);
+  assert.equal(checkApprovals(d([a({ delegatedAmount: '0' })])).list.length, 0);
+  assert.equal(checkApprovals(d([a({ delegate: null, closeAuthority: bad })])).tone, 'warn'); assert.equal(checkApprovals(d([a({ mint: wsol, decimals: 9, delegate: null, closeAuthority: bad })])).tone, 'bad');
+  assert.equal(checkApprovals(d([], { complete: false })).tone, 'unknown'); assert.equal(checkApprovals(d([a()], { complete: false })).notes.length, 1);
+  assert.equal(checkApprovals(d([], { owner: bad })).tone, 'warn'); assert.equal(checkApprovals(d([], { owner: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' })).title, 'This is not a wallet');
+  assert.throws(() => approvalWallet('legal winner thank year'), /recovery phrase/); assert.throws(() => approvalWallet('hello'), /not a Solana/); assert.equal(approvalWallet('https://solscan.io/account/' + bad), bad);
+});
+
+test('the approvals lookup keeps only token accounts where someone else holds a right', () => {
+  const src = readFileSync(new URL('../public/api-v6.php', import.meta.url), 'utf8'), fn = /function approvalData[\s\S]*?\n}\n/.exec(src)[0];
+  const php = `const TOKEN_PROGRAM='A';const TOKEN_2022='B';
+function account($v,$e,$s=null){return ['owner'=>'11111111111111111111111111111111','executable'=>false];}
+function rpc($m,$p){if($p[1]['programId']==='B'){if($p[0]==='big')throw new RuntimeException('too large');return ['value'=>[]];}
+$t=fn($k,$x)=>['pubkey'=>$k,'account'=>['data'=>['parsed'=>['info'=>$x+['mint'=>'M','tokenAmount'=>['amount'=>'9','decimals'=>2]]]]]];
+return ['value'=>[$t('clean',[]),$t('self',['closeAuthority'=>$p[0]]),$t('given',['delegate'=>'X','delegatedAmount'=>['amount'=>'7','decimals'=>2]])]];}
+${fn} echo json_encode([approvalData('me'),approvalData('big')]);`;
+  const run = spawnSync('php', ['-r', php], { encoding: 'utf8' }); assert.equal(run.status, 0, run.stderr);
+  const [ok, big] = JSON.parse(run.stdout); assert.equal(ok.checked, 3); assert.equal(ok.complete, true); assert.equal(big.complete, false);
+  assert.deepEqual(ok.accounts, [{ account: 'given', mint: 'M', amount: '9', decimals: 2, delegate: 'X', delegatedAmount: '7', closeAuthority: null }]);
 });
