@@ -1,4 +1,4 @@
-import { check, readWallet } from './approvals.js?v=1';
+import { check, readWallet } from './approvals.js?v=2';
 const $ = id => document.getElementById(id), EXPLORER = 'https://explorer.solana.com/address/';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const say = (t, kind = '') => { $('status').textContent = t; $('status').dataset.kind = kind; $('status').hidden = !t; };

@@ -79,6 +79,15 @@ test('prompt scanner finds a seed phrase request and hides credentials', () => {
   assert.ok(!redact('password=hunter2222').includes('hunter2222'));
 });
 
+test('prompt scanner spots a fake support message and leaves ordinary text alone', () => {
+  const titles = text => scanPrompt(text).hits.map(h => h.title);
+  const dm = 'Hello, this is Wallet Support. Your funds will be locked. Do not tell anyone about this message.';
+  assert.deepEqual(titles(dm), ['Threat of loss', 'Claims to be support', 'Asks you to keep it secret']);
+  assert.deepEqual(titles('Your account will be suspended'), ['Threat of loss']);
+  for (const ok of ['Thanks for your support, see you on Monday', 'Never tell anyone your password', 'The new wallet supports tokens with a locked supply', 'We are happy to help'])
+    assert.deepEqual(titles(ok), [], ok);
+});
+
 test('quantum check tells key addresses from program addresses', () => {
   assert.equal(hasPrivateKey('7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU'), true);
   assert.equal(hasPrivateKey('5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1'), false);

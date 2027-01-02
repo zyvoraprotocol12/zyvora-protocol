@@ -32,7 +32,7 @@ Privacy and security tools for Solana. Check a token before you buy it, see what
 | [Payment Requests](https://zyvoraprotocol.com/#payments) | Creates a Solana Pay link and QR code, then checks if it was paid |
 | [Zero-Knowledge Identity](https://zyvoraprotocol.com/#zk-identity) | Proves you hold a key without showing it (our own code, not independently audited) |
 | [Smart Contract Scanner](https://zyvoraprotocol.com/#contract-scanner) | Checks tokens, program upgrade rights and Rust source |
-| [Prompt Risk Scanner](https://zyvoraprotocol.com/#ai-scanner) | Finds scams, manipulation and leaked keys in text |
+| [Prompt Risk Scanner](https://zyvoraprotocol.com/#ai-scanner) | Finds scams, fake support messages, manipulation and leaked keys in text |
 | [AI Agent Security](https://zyvoraprotocol.com/#agent-security) | Scores an AI agent's permissions and writes a starter policy |
 | [Post-Quantum Security](https://zyvoraprotocol.com/#post-quantum) | Quantum Wallet Check: shows what quantum computers mean for a wallet and what to do now, without sending the address anywhere. Also compares file hashes and tests quantum-safe algorithms |
 | [Developer API](https://zyvoraprotocol.com/#developer-api) | Adds a wallet privacy score to your app, or reads Solana data with one JSON request ([docs](https://zyvoraprotocol.com/api/)) |

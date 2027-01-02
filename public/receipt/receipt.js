@@ -1,5 +1,5 @@
 // Pure rules for Payment Receipt. Reads public transaction data. No network, no storage.
-import { TOKENS, cleanAddress, cleanSignature, short, units } from '../toolkit-v1.js?v=1';
+import { TOKENS, cleanAddress, cleanSignature, short, units } from '../toolkit-v1.js?v=2';
 const DUST = 1000000n, DAY = 86400;
 /** Accepts a signature, an explorer link or a ZYVORA receipt link. */
 export function readSignature(value) {

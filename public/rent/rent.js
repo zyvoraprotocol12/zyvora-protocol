@@ -1,5 +1,5 @@
 // Pure rules for Rent Check. Reads public token account data. No network, no storage.
-import { TOKENS, short, sol } from '../toolkit-v1.js?v=1';
+import { TOKENS, short, sol } from '../toolkit-v1.js?v=2';
 const SYSTEM = '1'.repeat(32), PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
 const many = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 export const label = mint => TOKENS[mint] ? (TOKENS[mint] === 'ZYV' ? '$ZYV' : TOKENS[mint]) : 'Token ' + short(mint);

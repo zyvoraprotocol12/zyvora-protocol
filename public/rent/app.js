@@ -1,6 +1,6 @@
-import { readWallet } from '../approvals/approvals.js?v=1';
-import { label, rentReport } from './rent.js?v=1';
-import { sol } from '../toolkit-v1.js?v=1';
+import { readWallet } from '../approvals/approvals.js?v=2';
+import { label, rentReport } from './rent.js?v=2';
+import { sol } from '../toolkit-v1.js?v=2';
 const $ = id => document.getElementById(id), EXPLORER = 'https://explorer.solana.com/address/', MAX = 10;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const say = (t, kind = '') => { $('status').textContent = t; $('status').dataset.kind = kind; $('status').hidden = !t; };

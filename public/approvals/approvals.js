@@ -1,5 +1,5 @@
 // Pure rules for Approval Check. Reads public token account data. No network, no storage.
-import { TOKENS, cleanAddress, short, units } from '../toolkit-v1.js?v=1';
+import { TOKENS, cleanAddress, short, units } from '../toolkit-v1.js?v=2';
 const SYSTEM = '11111111111111111111111111111111', WSOL = 'So11111111111111111111111111111111111111112', ANY = 18446744073709551615n;
 const TOKEN_OWNERS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
 export function readWallet(value) {
